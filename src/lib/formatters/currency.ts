@@ -1,0 +1,33 @@
+export const SUPPORTED_CURRENCIES = ["TRY", "USD", "EUR", "GBP"] as const;
+
+export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number];
+
+const DEFAULT_CURRENCY: CurrencyCode = "TRY";
+
+function isSupportedCurrency(currency: string): currency is CurrencyCode {
+  return (SUPPORTED_CURRENCIES as readonly string[]).includes(currency);
+}
+
+/**
+ * Verilen tutarı restoranın para birimine göre Türkçe yerel ayarlarla biçimlendirir.
+ * Desteklenmeyen veya geçersiz para birimi kodlarında güvenli olarak TRY kullanır.
+ */
+export function formatPrice(amount: number, currency: string): string {
+  const safeCurrency = isSupportedCurrency(currency) ? currency : DEFAULT_CURRENCY;
+
+  try {
+    return new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency: safeCurrency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency: DEFAULT_CURRENCY,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }
+}
