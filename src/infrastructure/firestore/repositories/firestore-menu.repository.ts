@@ -91,6 +91,37 @@ export class FirestoreMenuRepository implements IMenuRepository {
     });
   }
 
+  async updateSortOrder(
+    id: string,
+    ownerId: string,
+    sortOrder: string,
+  ): Promise<void> {
+    const db = getFirestoreDb();
+    const ref = db.collection(COLLECTIONS.MENUS).doc(id);
+
+    await db.runTransaction(async (tx) => {
+      const doc = await tx.get(ref);
+      if (!doc.exists) {
+        throw new NotFoundError("Menü bulunamadı.");
+      }
+
+      const existingData = doc.data();
+      if (!existingData) {
+        throw new NotFoundError("Menü bulunamadı.");
+      }
+
+      const existing = mapMenu(doc.id, existingData);
+      if (existing.ownerId !== ownerId) {
+        throw new ForbiddenError("Bu menüyü sıralama yetkiniz yok.");
+      }
+
+      tx.update(ref, {
+        sortOrder,
+        updatedAt: new Date(),
+      });
+    });
+  }
+
   async delete(id: string, ownerId: string): Promise<void> {
     const db = getFirestoreDb();
     const ref = db.collection(COLLECTIONS.MENUS).doc(id);

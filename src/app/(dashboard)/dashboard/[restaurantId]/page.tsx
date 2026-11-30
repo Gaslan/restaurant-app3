@@ -40,17 +40,24 @@ async function DashboardOverviewContent({
   ]);
 
   let restaurant;
+  let menus;
   try {
-    restaurant = await container.restaurantService.getOwnedRestaurant(
-      restaurantId,
-      session.user.id,
-    );
+    [restaurant, menus] = await Promise.all([
+      container.restaurantService.getOwnedRestaurant(
+        restaurantId,
+        session.user.id,
+      ),
+      container.menuService.listMenus(restaurantId, session.user.id),
+    ]);
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof ForbiddenError) {
       notFound();
     }
     throw error;
   }
+
+  const totalMenusCount = menus.length;
+  const activeMenusCount = menus.filter((item) => item.isActive).length;
 
   const currencyInfo = CURRENCY_CATALOG.find(
     (item) => item.code === restaurant.currency,
@@ -65,7 +72,7 @@ async function DashboardOverviewContent({
         "Menülerinizi, kategorilerinizi ve ürünlerinizi oluşturun ve sıralayın.",
       href: `${basePath}/menus`,
       icon: UtensilsCrossed,
-      phaseLabel: "Faz 3-4",
+      badgeLabel: `${totalMenusCount} menü`,
     },
     {
       title: tr.dashboard.restaurantInfo,
@@ -73,7 +80,7 @@ async function DashboardOverviewContent({
         "Logo, renk teması, adres, harita konumu ve çalışma saatlerini düzenleyin.",
       href: `${basePath}/settings`,
       icon: Store,
-      phaseLabel: "Faz 5",
+      badgeLabel: tr.dashboard.readyBadge,
     },
     {
       title: tr.dashboard.qrCode,
@@ -81,7 +88,7 @@ async function DashboardOverviewContent({
         "Restoranınıza özel QR kodunu PNG veya SVG formatında indirin.",
       href: `${basePath}/qr`,
       icon: QrCode,
-      phaseLabel: "Faz 6",
+      badgeLabel: tr.dashboard.readyBadge,
     },
     {
       title: tr.dashboard.subscription,
@@ -89,7 +96,7 @@ async function DashboardOverviewContent({
         "Mevcut planınızı, restoran kotanızı ve abonelik durumunuzu inceleyin.",
       href: `${basePath}/subscription`,
       icon: CreditCard,
-      phaseLabel: "Faz 7",
+      badgeLabel: tr.dashboard.comingSoonBadge,
     },
   ] as const;
 
@@ -122,7 +129,7 @@ async function DashboardOverviewContent({
         </Link>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card className="md:col-span-2">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -149,6 +156,42 @@ async function DashboardOverviewContent({
                 <ArrowUpRight className="size-4" />
               </Link>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card className="flex flex-col justify-between">
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <UtensilsCrossed className="size-4" />
+              <span>{tr.dashboard.menusCountLabel}</span>
+            </div>
+            <CardTitle className="pt-1 text-lg">
+              {totalMenusCount} {tr.menu.title}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {totalMenusCount > 0 ? (
+                <>
+                  <span className="font-semibold text-foreground">
+                    {activeMenusCount}
+                  </span>{" "}
+                  aktif menü QR menüde yayında.
+                </>
+              ) : (
+                "Henüz menü oluşturulmadı."
+              )}
+            </p>
+            <Link
+              href={`${basePath}/menus`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "w-full justify-center gap-1.5",
+              )}
+            >
+              <span>{tr.dashboard.manageMenusCta}</span>
+              <ArrowUpRight className="size-3.5" />
+            </Link>
           </CardContent>
         </Card>
 
@@ -193,7 +236,7 @@ async function DashboardOverviewContent({
                       <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                         <Icon className="size-4" />
                       </div>
-                      <Badge variant="outline">{action.phaseLabel}</Badge>
+                      <Badge variant="outline">{action.badgeLabel}</Badge>
                     </div>
                     <CardTitle className="flex items-center gap-1.5 text-base">
                       <span>{action.title}</span>
@@ -220,8 +263,9 @@ function OverviewSkeleton() {
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Skeleton className="h-36 rounded-xl md:col-span-2" />
+        <Skeleton className="h-36 rounded-xl" />
         <Skeleton className="h-36 rounded-xl" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

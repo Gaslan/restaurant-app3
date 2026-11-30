@@ -8,5 +8,10 @@ export interface IMenuRepository {
   ): Promise<Menu[]>;
   create(input: CreateMenuInput): Promise<Menu>;
   update(id: string, ownerId: string, input: UpdateMenuInput): Promise<Menu>;
+  updateSortOrder(
+    id: string,
+    ownerId: string,
+    sortOrder: string,
+  ): Promise<void>;
   delete(id: string, ownerId: string): Promise<void>;
 }
