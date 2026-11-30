@@ -1,3 +1,5 @@
+import { RestaurantService } from "@/application/services/restaurant.service";
+import { SubscriptionService } from "@/application/services/subscription.service";
 import type {
   ICategoryRepository,
   IMenuRepository,
@@ -20,6 +22,8 @@ interface InfrastructureInstances {
   productRepository?: IProductRepository;
   subscriptionRepository?: ISubscriptionRepository;
   storageService?: IStorageService;
+  subscriptionService?: SubscriptionService;
+  restaurantService?: RestaurantService;
 }
 
 const instances: InfrastructureInstances = {};
@@ -66,6 +70,26 @@ export function getStorageService(): IStorageService {
   return instances.storageService;
 }
 
+export function getSubscriptionService(): SubscriptionService {
+  if (!instances.subscriptionService) {
+    instances.subscriptionService = new SubscriptionService(
+      getSubscriptionRepository(),
+      getRestaurantRepository(),
+    );
+  }
+  return instances.subscriptionService;
+}
+
+export function getRestaurantService(): RestaurantService {
+  if (!instances.restaurantService) {
+    instances.restaurantService = new RestaurantService(
+      getRestaurantRepository(),
+      getSubscriptionService(),
+    );
+  }
+  return instances.restaurantService;
+}
+
 export const container = {
   get restaurantRepository(): IRestaurantRepository {
     return getRestaurantRepository();
@@ -84,5 +108,11 @@ export const container = {
   },
   get storageService(): IStorageService {
     return getStorageService();
+  },
+  get subscriptionService(): SubscriptionService {
+    return getSubscriptionService();
+  },
+  get restaurantService(): RestaurantService {
+    return getRestaurantService();
   },
 };
