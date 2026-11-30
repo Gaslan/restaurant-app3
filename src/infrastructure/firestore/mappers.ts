@@ -242,12 +242,16 @@ function mapSocialLinks(value: unknown): RestaurantSocialLinks {
   const instagram = asOptionalString(value.instagram);
   const facebook = asOptionalString(value.facebook);
   const twitter = asOptionalString(value.twitter);
+  const tiktok = asOptionalString(value.tiktok);
+  const youtube = asOptionalString(value.youtube);
   const website = asOptionalString(value.website);
   const whatsapp = asOptionalString(value.whatsapp);
 
   if (instagram) links.instagram = instagram;
   if (facebook) links.facebook = facebook;
   if (twitter) links.twitter = twitter;
+  if (tiktok) links.tiktok = tiktok;
+  if (youtube) links.youtube = youtube;
   if (website) links.website = website;
   if (whatsapp) links.whatsapp = whatsapp;
 

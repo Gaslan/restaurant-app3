@@ -1,0 +1,1480 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  CopyCheck,
+  Globe,
+  Loader2,
+  Mail,
+  MapPin,
+  Palette,
+  Phone,
+  Plus,
+  Save,
+  Share2,
+  Store,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  checkSlugAvailabilityAction,
+  updateRestaurantSettingsAction,
+} from "@/actions/restaurant.actions";
+import type {
+  DailyWorkingHoursInput,
+  UpdateRestaurantWorkingHoursInput,
+} from "@/application/validators/restaurant.schema";
+import { ImageUploadField } from "@/components/dashboard/image-upload-field";
+import {
+  LocationMapPicker,
+  type LocationCoordinates,
+} from "@/components/dashboard/location-map-picker";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  CURRENCY_CATALOG,
+  DAYS_OF_WEEK,
+  isCurrencyCode,
+  type CurrencyCode,
+  type DayOfWeek,
+  type ImageAsset,
+  type Restaurant,
+} from "@/core/domain";
+import { tr } from "@/lib/i18n/tr";
+
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+const BRAND_COLOR_PRESETS = [
+  {
+    name: "Kömür & Kehribar",
+    primaryColor: "#18181b",
+    accentColor: "#d97706",
+    backgroundColor: "#ffffff",
+  },
+  {
+    name: "Espresso & Bakır",
+    primaryColor: "#291c14",
+    accentColor: "#b45309",
+    backgroundColor: "#faf7f2",
+  },
+  {
+    name: "Orman & Zeytin",
+    primaryColor: "#14332a",
+    accentColor: "#65a30d",
+    backgroundColor: "#f7faf8",
+  },
+  {
+    name: "Gece & Mercan",
+    primaryColor: "#1e293b",
+    accentColor: "#e11d48",
+    backgroundColor: "#ffffff",
+  },
+] as const;
+
+type SlugCheckStatus =
+  | { state: "idle"; slug?: string }
+  | { state: "checking"; slug: string }
+  | { state: "available"; slug: string }
+  | { state: "unavailable"; slug: string; reason: string };
+
+function getContrastTextColor(hex: string): string {
+  if (!HEX_COLOR_PATTERN.test(hex)) {
+    return "#18181b";
+  }
+  const r = Number.parseInt(hex.slice(1, 3), 16);
+  const g = Number.parseInt(hex.slice(3, 5), 16);
+  const b = Number.parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? "#18181b" : "#ffffff";
+}
+
+function getRestaurantInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "R";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0] ?? ""}${words[1][0] ?? ""}`.toUpperCase();
+}
+
+function mapDomainWorkingHoursToForm(
+  restaurant: Restaurant,
+): UpdateRestaurantWorkingHoursInput {
+  return {
+    monday: {
+      isClosed: !restaurant.workingHours.monday.isOpen,
+      openTime: restaurant.workingHours.monday.openTime,
+      closeTime: restaurant.workingHours.monday.closeTime,
+    },
+    tuesday: {
+      isClosed: !restaurant.workingHours.tuesday.isOpen,
+      openTime: restaurant.workingHours.tuesday.openTime,
+      closeTime: restaurant.workingHours.tuesday.closeTime,
+    },
+    wednesday: {
+      isClosed: !restaurant.workingHours.wednesday.isOpen,
+      openTime: restaurant.workingHours.wednesday.openTime,
+      closeTime: restaurant.workingHours.wednesday.closeTime,
+    },
+    thursday: {
+      isClosed: !restaurant.workingHours.thursday.isOpen,
+      openTime: restaurant.workingHours.thursday.openTime,
+      closeTime: restaurant.workingHours.thursday.closeTime,
+    },
+    friday: {
+      isClosed: !restaurant.workingHours.friday.isOpen,
+      openTime: restaurant.workingHours.friday.openTime,
+      closeTime: restaurant.workingHours.friday.closeTime,
+    },
+    saturday: {
+      isClosed: !restaurant.workingHours.saturday.isOpen,
+      openTime: restaurant.workingHours.saturday.openTime,
+      closeTime: restaurant.workingHours.saturday.closeTime,
+    },
+    sunday: {
+      isClosed: !restaurant.workingHours.sunday.isOpen,
+      openTime: restaurant.workingHours.sunday.openTime,
+      closeTime: restaurant.workingHours.sunday.closeTime,
+    },
+  };
+}
+
+interface ColorPickerFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  disabled?: boolean;
+}
+
+function ColorPickerField({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+  disabled,
+}: ColorPickerFieldProps) {
+  const safePickerValue = HEX_COLOR_PATTERN.test(value) ? value : "#18181b";
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          aria-label={label}
+          value={safePickerValue}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value.toLowerCase())}
+          className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-input bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50"
+        />
+        <Input
+          id={id}
+          type="text"
+          value={value}
+          disabled={disabled}
+          maxLength={7}
+          placeholder="#18181b"
+          aria-invalid={Boolean(error)}
+          onChange={(event) => onChange(event.target.value.toLowerCase())}
+          className="h-9 font-mono text-sm"
+        />
+      </div>
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+    </div>
+  );
+}
+
+interface TabProps {
+  restaurant: Restaurant;
+  onSaved: (updated: Restaurant) => void;
+}
+
+function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
+  const router = useRouter();
+  const [name, setName] = useState(restaurant.name);
+  const [slug, setSlug] = useState(restaurant.slug);
+  const [slogan, setSlogan] = useState(restaurant.description);
+  const [currency, setCurrency] = useState<CurrencyCode>(restaurant.currency);
+  const [isActive, setIsActive] = useState(restaurant.isActive);
+  const [logo, setLogo] = useState<ImageAsset | null>(restaurant.logo);
+  const [primaryColor, setPrimaryColor] = useState(
+    restaurant.branding.primaryColor,
+  );
+  const [accentColor, setAccentColor] = useState(
+    restaurant.branding.accentColor,
+  );
+  const [backgroundColor, setBackgroundColor] = useState(
+    restaurant.branding.backgroundColor,
+  );
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [slugResult, setSlugResult] = useState<SlugCheckStatus | null>(null);
+  const checkRequestIdRef = useRef(0);
+
+  const trimmedSlug = slug.trim().toLowerCase();
+  const isSlugModified = trimmedSlug !== restaurant.slug;
+
+  useEffect(() => {
+    if (!isSlugModified || trimmedSlug.length < 3) {
+      checkRequestIdRef.current += 1;
+      return;
+    }
+
+    const requestId = ++checkRequestIdRef.current;
+
+    const timer = setTimeout(async () => {
+      try {
+        const result = await checkSlugAvailabilityAction(
+          trimmedSlug,
+          restaurant.id,
+        );
+        if (checkRequestIdRef.current !== requestId) {
+          return;
+        }
+
+        if (!result.success) {
+          setSlugResult({ state: "idle", slug: trimmedSlug });
+          return;
+        }
+
+        if (result.data.available) {
+          setSlugResult({ state: "available", slug: trimmedSlug });
+        } else {
+          setSlugResult({
+            state: "unavailable",
+            slug: trimmedSlug,
+            reason: result.data.reason ?? tr.onboarding.slugUnavailable,
+          });
+        }
+      } catch {
+        if (checkRequestIdRef.current === requestId) {
+          setSlugResult({ state: "idle", slug: trimmedSlug });
+        }
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [isSlugModified, restaurant.id, trimmedSlug]);
+
+  const slugStatus: SlugCheckStatus =
+    !isSlugModified || trimmedSlug.length < 3
+      ? { state: "idle" }
+      : slugResult && slugResult.slug === trimmedSlug
+        ? slugResult
+        : { state: "checking", slug: trimmedSlug };
+
+  function clearError(field: string) {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSaving) return;
+
+    setIsSaving(true);
+    setFieldErrors({});
+
+    try {
+      const result = await updateRestaurantSettingsAction(restaurant.id, {
+        section: "generalAndBranding",
+        data: {
+          name,
+          slug,
+          slogan,
+          currency,
+          isActive,
+          logo,
+          primaryColor,
+          accentColor,
+          backgroundColor,
+        },
+      });
+
+      if (!result.success) {
+        if (result.fieldErrors) {
+          setFieldErrors(result.fieldErrors);
+        }
+        toast.error(result.error);
+        return;
+      }
+
+      onSaved(result.data);
+      toast.success(tr.settings.saveSuccess);
+      router.refresh();
+    } catch {
+      toast.error(tr.errors.unexpected);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  const selectedCurrency = CURRENCY_CATALOG.find(
+    (item) => item.code === currency,
+  );
+  const previewPrimary = HEX_COLOR_PATTERN.test(primaryColor)
+    ? primaryColor
+    : "#18181b";
+  const previewAccent = HEX_COLOR_PATTERN.test(accentColor)
+    ? accentColor
+    : "#d97706";
+  const previewBg = HEX_COLOR_PATTERN.test(backgroundColor)
+    ? backgroundColor
+    : "#ffffff";
+  const previewBgText = getContrastTextColor(previewBg);
+  const previewAccentText = getContrastTextColor(previewAccent);
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-7">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                {tr.settings.general.sectionTitle}
+              </CardTitle>
+              <CardDescription>
+                Restoran adı, dijital menü adresi ve temel işletme ayarları.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="settings-name">
+                  {tr.settings.general.nameLabel}
+                </Label>
+                <Input
+                  id="settings-name"
+                  value={name}
+                  maxLength={80}
+                  disabled={isSaving}
+                  aria-invalid={Boolean(fieldErrors.name?.length)}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    clearError("name");
+                  }}
+                />
+                {fieldErrors.name?.[0] ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.name[0]}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="settings-slug">
+                  {tr.settings.general.slugLabel}
+                </Label>
+                <Input
+                  id="settings-slug"
+                  value={slug}
+                  maxLength={60}
+                  disabled={isSaving}
+                  aria-invalid={
+                    Boolean(fieldErrors.slug?.length) ||
+                    slugStatus.state === "unavailable"
+                  }
+                  onChange={(event) => {
+                    setSlug(event.target.value.toLowerCase());
+                    clearError("slug");
+                  }}
+                  className="font-mono text-sm"
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Globe className="size-3.5 shrink-0" />
+                    <span>{tr.settings.general.slugPreviewLabel}:</span>
+                    <code className="font-mono font-medium text-foreground">
+                      /qr/{trimmedSlug || "..."}
+                    </code>
+                  </div>
+
+                  {slugStatus.state === "checking" ? (
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                      <Loader2 className="size-3 animate-spin" />
+                      {tr.onboarding.slugChecking}
+                    </span>
+                  ) : null}
+
+                  {slugStatus.state === "available" ? (
+                    <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="size-3.5" />
+                      {tr.onboarding.slugAvailable}
+                    </span>
+                  ) : null}
+
+                  {slugStatus.state === "unavailable" ? (
+                    <span className="inline-flex items-center gap-1 font-medium text-destructive">
+                      <AlertCircle className="size-3.5" />
+                      {slugStatus.reason}
+                    </span>
+                  ) : null}
+                </div>
+
+                {fieldErrors.slug?.[0] ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.slug[0]}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="settings-slogan">
+                    {tr.settings.general.sloganLabel}
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    {slogan.length}/160
+                  </span>
+                </div>
+                <Textarea
+                  id="settings-slogan"
+                  rows={2}
+                  maxLength={160}
+                  value={slogan}
+                  disabled={isSaving}
+                  placeholder={tr.onboarding.sloganPlaceholder}
+                  aria-invalid={Boolean(fieldErrors.slogan?.length)}
+                  onChange={(event) => {
+                    setSlogan(event.target.value);
+                    clearError("slogan");
+                  }}
+                  className="resize-none"
+                />
+                {fieldErrors.slogan?.[0] ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.slogan[0]}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="settings-currency">
+                    {tr.settings.general.currencyLabel}
+                  </Label>
+                  <Select
+                    value={currency}
+                    disabled={isSaving}
+                    onValueChange={(value) => {
+                      if (typeof value === "string" && isCurrencyCode(value)) {
+                        setCurrency(value);
+                        clearError("currency");
+                      }
+                    }}
+                  >
+                    <SelectTrigger id="settings-currency" className="h-9 w-full">
+                      <SelectValue>
+                        {selectedCurrency?.label ?? currency}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CURRENCY_CATALOG.map((item) => (
+                        <SelectItem key={item.code} value={item.code}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {fieldErrors.currency?.[0] ? (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.currency[0]}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3.5 py-2.5">
+                  <div className="space-y-0.5">
+                    <Label
+                      htmlFor="settings-active"
+                      className="text-sm font-medium"
+                    >
+                      {tr.settings.general.isActiveLabel}
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      {tr.settings.general.isActiveHint}
+                    </p>
+                  </div>
+                  <Switch
+                    id="settings-active"
+                    checked={isActive}
+                    disabled={isSaving}
+                    onCheckedChange={(checked) => setIsActive(checked)}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                {tr.settings.branding.sectionTitle}
+              </CardTitle>
+              <CardDescription>
+                Logo ve QR menü renk paleti restoranınızın dijital vitrinini
+                belirler.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <ImageUploadField
+                restaurantId={restaurant.id}
+                folder="logos"
+                value={logo}
+                onChange={setLogo}
+                label={tr.settings.branding.logoLabel}
+                description={tr.settings.branding.logoDescription}
+                aspectRatio="square"
+                objectFit="contain"
+                disabled={isSaving}
+              />
+
+              <Separator />
+
+              <div className="space-y-3">
+                <Label>{tr.settings.branding.presetsLabel}</Label>
+                <div className="flex flex-wrap gap-2">
+                  {BRAND_COLOR_PRESETS.map((preset) => (
+                    <Button
+                      key={preset.name}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isSaving}
+                      onClick={() => {
+                        setPrimaryColor(preset.primaryColor);
+                        setAccentColor(preset.accentColor);
+                        setBackgroundColor(preset.backgroundColor);
+                        clearError("primaryColor");
+                        clearError("accentColor");
+                        clearError("backgroundColor");
+                      }}
+                      className="gap-2"
+                    >
+                      <span className="flex items-center gap-1">
+                        <span
+                          className="size-3 rounded-full border"
+                          style={{ backgroundColor: preset.primaryColor }}
+                        />
+                        <span
+                          className="size-3 rounded-full border"
+                          style={{ backgroundColor: preset.accentColor }}
+                        />
+                      </span>
+                      <span>{preset.name}</span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <ColorPickerField
+                  id="brand-primary-color"
+                  label={tr.settings.branding.primaryColorLabel}
+                  value={primaryColor}
+                  disabled={isSaving}
+                  error={fieldErrors.primaryColor?.[0]}
+                  onChange={(next) => {
+                    setPrimaryColor(next);
+                    clearError("primaryColor");
+                  }}
+                />
+                <ColorPickerField
+                  id="brand-accent-color"
+                  label={tr.settings.branding.accentColorLabel}
+                  value={accentColor}
+                  disabled={isSaving}
+                  error={fieldErrors.accentColor?.[0]}
+                  onChange={(next) => {
+                    setAccentColor(next);
+                    clearError("accentColor");
+                  }}
+                />
+                <ColorPickerField
+                  id="brand-background-color"
+                  label={tr.settings.branding.backgroundColorLabel}
+                  value={backgroundColor}
+                  disabled={isSaving}
+                  error={fieldErrors.backgroundColor?.[0]}
+                  onChange={(next) => {
+                    setBackgroundColor(next);
+                    clearError("backgroundColor");
+                  }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-6">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Palette className="size-4" />
+                  <span>{tr.settings.branding.previewTitle}</span>
+                </CardTitle>
+                <CardDescription>
+                  Müşterilerinizin QR kodu okuttuğunda göreceği marka kartı.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div
+                  className="overflow-hidden rounded-2xl border shadow-sm transition-colors"
+                  style={{
+                    backgroundColor: previewBg,
+                    color: previewBgText,
+                  }}
+                >
+                  <div
+                    className="h-2.5 w-full"
+                    style={{ backgroundColor: previewPrimary }}
+                  />
+                  <div className="space-y-5 p-6 text-center">
+                    <div className="mx-auto flex size-20 items-center justify-center overflow-hidden rounded-2xl border bg-white shadow-xs">
+                      {logo ? (
+                        <Image
+                          src={logo.url}
+                          alt={name || restaurant.name}
+                          width={80}
+                          height={80}
+                          className="size-full object-contain p-1.5"
+                        />
+                      ) : (
+                        <span
+                          className="flex size-full items-center justify-center text-xl font-bold tracking-tight text-white"
+                          style={{ backgroundColor: previewPrimary }}
+                        >
+                          {getRestaurantInitials(name || restaurant.name)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-center gap-2">
+                        <h3
+                          className="text-lg font-bold tracking-tight"
+                          style={{ color: previewBgText }}
+                        >
+                          {name.trim() || "Restoran Adı"}
+                        </h3>
+                      </div>
+                      <p
+                        className="mx-auto max-w-xs text-xs leading-relaxed opacity-80"
+                        style={{ color: previewBgText }}
+                      >
+                        {slogan.trim() ||
+                          "Restoran sloganınız burada ziyaretçilere görünür."}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <div
+                        className="w-full rounded-xl px-4 py-2.5 text-sm font-semibold shadow-xs"
+                        style={{
+                          backgroundColor: previewAccent,
+                          color: previewAccentText,
+                        }}
+                      >
+                        Menüleri İncele
+                      </div>
+                      <p
+                        className="font-mono text-[11px] opacity-65"
+                        style={{ color: previewBgText }}
+                      >
+                        /qr/{trimmedSlug || "restoran-adresi"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Yayın Durumu</span>
+                  <Badge variant={isActive ? "default" : "secondary"}>
+                    {isActive ? tr.common.active : tr.common.inactive}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end">
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isSaving || slugStatus.state === "checking"}
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              <span>{tr.common.saving}</span>
+            </>
+          ) : (
+            <>
+              <Save className="size-4" />
+              <span>{tr.settings.general.saveButton}</span>
+            </>
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function LocationTab({ restaurant, onSaved }: TabProps) {
+  const router = useRouter();
+  const [city, setCity] = useState(restaurant.location.city);
+  const [district, setDistrict] = useState(restaurant.location.district);
+  const [address, setAddress] = useState(restaurant.location.address);
+  const [coordinates, setCoordinates] = useState<LocationCoordinates>({
+    latitude: restaurant.location.latitude,
+    longitude: restaurant.location.longitude,
+  });
+  const [isSaving, setIsSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  function clearError(field: string) {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSaving) return;
+
+    setIsSaving(true);
+    setFieldErrors({});
+
+    try {
+      const result = await updateRestaurantSettingsAction(restaurant.id, {
+        section: "location",
+        data: {
+          city,
+          district,
+          address,
+          latitude: coordinates.latitude,
+          longitude: coordinates.longitude,
+        },
+      });
+
+      if (!result.success) {
+        if (result.fieldErrors) {
+          setFieldErrors(result.fieldErrors);
+        }
+        toast.error(result.error);
+        return;
+      }
+
+      onSaved(result.data);
+      toast.success(tr.settings.saveSuccess);
+      router.refresh();
+    } catch {
+      toast.error(tr.errors.unexpected);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <MapPin className="size-4" />
+            <span>{tr.settings.location.sectionTitle}</span>
+          </CardTitle>
+          <CardDescription>
+            {tr.settings.location.mapHint}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="location-city">
+                {tr.settings.location.cityLabel}
+              </Label>
+              <Input
+                id="location-city"
+                value={city}
+                maxLength={80}
+                disabled={isSaving}
+                placeholder="Örn. İstanbul"
+                aria-invalid={Boolean(fieldErrors.city?.length)}
+                onChange={(event) => {
+                  setCity(event.target.value);
+                  clearError("city");
+                }}
+              />
+              {fieldErrors.city?.[0] ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.city[0]}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="location-district">
+                {tr.settings.location.districtLabel}
+              </Label>
+              <Input
+                id="location-district"
+                value={district}
+                maxLength={80}
+                disabled={isSaving}
+                placeholder="Örn. Kadıköy"
+                aria-invalid={Boolean(fieldErrors.district?.length)}
+                onChange={(event) => {
+                  setDistrict(event.target.value);
+                  clearError("district");
+                }}
+              />
+              {fieldErrors.district?.[0] ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.district[0]}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="location-address">
+              {tr.settings.location.addressLabel}
+            </Label>
+            <Textarea
+              id="location-address"
+              rows={2}
+              maxLength={300}
+              value={address}
+              disabled={isSaving}
+              placeholder="Mahalle, cadde, sokak ve kapı numarası"
+              aria-invalid={Boolean(fieldErrors.address?.length)}
+              onChange={(event) => {
+                setAddress(event.target.value);
+                clearError("address");
+              }}
+              className="resize-none"
+            />
+            {fieldErrors.address?.[0] ? (
+              <p className="text-xs text-destructive">
+                {fieldErrors.address[0]}
+              </p>
+            ) : null}
+          </div>
+
+          <Separator />
+
+          <div className="space-y-2">
+            <Label>{tr.settings.location.mapLabel}</Label>
+            <LocationMapPicker
+              latitude={coordinates.latitude}
+              longitude={coordinates.longitude}
+              disabled={isSaving}
+              onChange={(nextCoords) => {
+                setCoordinates(nextCoords);
+                clearError("latitude");
+                clearError("longitude");
+              }}
+            />
+            {fieldErrors.latitude?.[0] ? (
+              <p className="text-xs text-destructive">
+                {fieldErrors.latitude[0]}
+              </p>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end">
+        <Button type="submit" size="lg" disabled={isSaving}>
+          {isSaving ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              <span>{tr.common.saving}</span>
+            </>
+          ) : (
+            <>
+              <Save className="size-4" />
+              <span>{tr.settings.location.saveButton}</span>
+            </>
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
+  const router = useRouter();
+  const [hours, setHours] = useState<UpdateRestaurantWorkingHoursInput>(() =>
+    mapDomainWorkingHoursToForm(restaurant),
+  );
+  const [isSaving, setIsSaving] = useState(false);
+
+  function updateDay(
+    day: DayOfWeek,
+    patch: Partial<DailyWorkingHoursInput>,
+  ) {
+    setHours((prev) => ({
+      ...prev,
+      [day]: {
+        ...prev[day],
+        ...patch,
+      },
+    }));
+  }
+
+  function handleApplyMondayToWeekdays() {
+    const monday = hours.monday;
+    setHours((prev) => ({
+      ...prev,
+      tuesday: { ...monday },
+      wednesday: { ...monday },
+      thursday: { ...monday },
+      friday: { ...monday },
+    }));
+    toast.success("Pazartesi saatleri Salı–Cuma günlerine uygulandı.");
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSaving) return;
+
+    setIsSaving(true);
+    try {
+      const result = await updateRestaurantSettingsAction(restaurant.id, {
+        section: "workingHours",
+        data: hours,
+      });
+
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+
+      onSaved(result.data);
+      toast.success(tr.settings.saveSuccess);
+      router.refresh();
+    } catch {
+      toast.error(tr.errors.unexpected);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <Card>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Clock className="size-4" />
+              <span>{tr.settings.workingHours.sectionTitle}</span>
+            </CardTitle>
+            <CardDescription>
+              {tr.settings.workingHours.sectionDescription}
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isSaving}
+            onClick={handleApplyMondayToWeekdays}
+          >
+            <CopyCheck className="size-3.5" />
+            <span>{tr.settings.workingHours.applyMondayToWeekdays}</span>
+          </Button>
+        </CardHeader>
+
+        <CardContent className="space-y-3">
+          {DAYS_OF_WEEK.map((day) => {
+            const entry = hours[day];
+            return (
+              <div
+                key={day}
+                className="flex flex-col gap-3 rounded-xl border bg-muted/20 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-center justify-between gap-4 sm:min-w-[200px]">
+                  <span className="text-sm font-medium text-foreground">
+                    {tr.days[day]}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Label
+                      htmlFor={`closed-${day}`}
+                      className="text-xs font-normal text-muted-foreground"
+                    >
+                      {tr.settings.workingHours.closedLabel}
+                    </Label>
+                    <Switch
+                      id={`closed-${day}`}
+                      checked={entry.isClosed}
+                      disabled={isSaving}
+                      onCheckedChange={(checked) =>
+                        updateDay(day, { isClosed: checked })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <Label
+                      htmlFor={`open-${day}`}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {tr.settings.workingHours.openTimeLabel}
+                    </Label>
+                    <Input
+                      id={`open-${day}`}
+                      type="time"
+                      value={entry.openTime}
+                      disabled={isSaving || entry.isClosed}
+                      onChange={(event) =>
+                        updateDay(day, { openTime: event.target.value })
+                      }
+                      className="h-9 w-[124px] font-mono text-sm"
+                    />
+                  </div>
+
+                  <span className="text-muted-foreground">—</span>
+
+                  <div className="flex items-center gap-2">
+                    <Label
+                      htmlFor={`close-${day}`}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {tr.settings.workingHours.closeTimeLabel}
+                    </Label>
+                    <Input
+                      id={`close-${day}`}
+                      type="time"
+                      value={entry.closeTime}
+                      disabled={isSaving || entry.isClosed}
+                      onChange={(event) =>
+                        updateDay(day, { closeTime: event.target.value })
+                      }
+                      className="h-9 w-[124px] font-mono text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end">
+        <Button type="submit" size="lg" disabled={isSaving}>
+          {isSaving ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              <span>{tr.common.saving}</span>
+            </>
+          ) : (
+            <>
+              <Save className="size-4" />
+              <span>{tr.settings.workingHours.saveButton}</span>
+            </>
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+const SOCIAL_FIELDS = [
+  {
+    key: "instagram",
+    label: "Instagram",
+    placeholder: "https://instagram.com/restoraniniz veya @restoraniniz",
+  },
+  {
+    key: "facebook",
+    label: "Facebook",
+    placeholder: "https://facebook.com/restoraniniz",
+  },
+  {
+    key: "twitter",
+    label: "X (Twitter)",
+    placeholder: "https://x.com/restoraniniz",
+  },
+  {
+    key: "tiktok",
+    label: "TikTok",
+    placeholder: "https://tiktok.com/@restoraniniz",
+  },
+  {
+    key: "youtube",
+    label: "YouTube",
+    placeholder: "https://youtube.com/@restoraniniz",
+  },
+  {
+    key: "whatsapp",
+    label: "WhatsApp",
+    placeholder: "+90 555 123 45 67 veya https://wa.me/905551234567",
+  },
+  {
+    key: "website",
+    label: "Web Sitesi",
+    placeholder: "https://www.restoraniniz.com",
+  },
+] as const;
+
+type SocialFieldKey = (typeof SOCIAL_FIELDS)[number]["key"];
+
+function ContactsTab({ restaurant, onSaved }: TabProps) {
+  const router = useRouter();
+  const [phones, setPhones] = useState<string[]>(() =>
+    restaurant.contacts.phones.length > 0 ? [...restaurant.contacts.phones] : [],
+  );
+  const [email, setEmail] = useState(restaurant.contacts.email ?? "");
+  const [socialLinks, setSocialLinks] = useState<Record<SocialFieldKey, string>>({
+    instagram: restaurant.contacts.socialLinks.instagram ?? "",
+    facebook: restaurant.contacts.socialLinks.facebook ?? "",
+    twitter: restaurant.contacts.socialLinks.twitter ?? "",
+    tiktok: restaurant.contacts.socialLinks.tiktok ?? "",
+    youtube: restaurant.contacts.socialLinks.youtube ?? "",
+    whatsapp: restaurant.contacts.socialLinks.whatsapp ?? "",
+    website: restaurant.contacts.socialLinks.website ?? "",
+  });
+  const [isSaving, setIsSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  function clearError(field: string) {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function handleAddPhone() {
+    if (phones.length >= 5) {
+      toast.error("En fazla 5 telefon numarası ekleyebilirsiniz.");
+      return;
+    }
+    setPhones((prev) => [...prev, ""]);
+  }
+
+  function handlePhoneChange(index: number, value: string) {
+    setPhones((prev) => prev.map((item, idx) => (idx === index ? value : item)));
+    clearError("phones");
+  }
+
+  function handleRemovePhone(index: number) {
+    setPhones((prev) => prev.filter((_, idx) => idx !== index));
+    clearError("phones");
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSaving) return;
+
+    const cleanedPhones = phones
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+
+    setIsSaving(true);
+    setFieldErrors({});
+
+    try {
+      const result = await updateRestaurantSettingsAction(restaurant.id, {
+        section: "contacts",
+        data: {
+          phones: cleanedPhones,
+          email: email.trim(),
+          socialLinks,
+        },
+      });
+
+      if (!result.success) {
+        if (result.fieldErrors) {
+          setFieldErrors(result.fieldErrors);
+        }
+        toast.error(result.error);
+        return;
+      }
+
+      setPhones([...result.data.contacts.phones]);
+      onSaved(result.data);
+      toast.success(tr.settings.saveSuccess);
+      router.refresh();
+    } catch {
+      toast.error(tr.errors.unexpected);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Phone className="size-4" />
+              <span>Telefon & E-posta</span>
+            </CardTitle>
+            <CardDescription>
+              Müşterilerinizin size ulaşabileceği telefon numaraları ve e-posta
+              adresi.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label>{tr.settings.contacts.phonesLabel}</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isSaving || phones.length >= 5}
+                  onClick={handleAddPhone}
+                >
+                  <Plus className="size-3.5" />
+                  <span>{tr.settings.contacts.addPhone}</span>
+                </Button>
+              </div>
+
+              {phones.length === 0 ? (
+                <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-4 text-center text-xs text-muted-foreground">
+                  Henüz telefon numarası eklenmedi. Eklemek için &ldquo;Telefon
+                  Ekle&rdquo; butonuna tıklayın.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {phones.map((phoneValue, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <Input
+                        type="tel"
+                        value={phoneValue}
+                        disabled={isSaving}
+                        placeholder="+90 212 555 00 00"
+                        onChange={(event) =>
+                          handlePhoneChange(index, event.target.value)
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        disabled={isSaving}
+                        aria-label="Telefon numarasını sil"
+                        onClick={() => handleRemovePhone(index)}
+                        className="shrink-0 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {fieldErrors.phones?.[0] ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.phones[0]}
+                </p>
+              ) : null}
+            </div>
+
+            <Separator />
+
+            <div className="space-y-2">
+              <Label htmlFor="contacts-email" className="flex items-center gap-1.5">
+                <Mail className="size-3.5 text-muted-foreground" />
+                <span>{tr.settings.contacts.emailLabel}</span>
+              </Label>
+              <Input
+                id="contacts-email"
+                type="email"
+                value={email}
+                maxLength={120}
+                disabled={isSaving}
+                placeholder="info@restoraniniz.com"
+                aria-invalid={Boolean(fieldErrors.email?.length)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  clearError("email");
+                }}
+              />
+              {fieldErrors.email?.[0] ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.email[0]}
+                </p>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Share2 className="size-4" />
+              <span>{tr.settings.contacts.socialSectionTitle}</span>
+            </CardTitle>
+            <CardDescription>
+              QR menü karşılama sayfasında gösterilecek sosyal medya ve web
+              bağlantıları.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {SOCIAL_FIELDS.map((field) => (
+              <div key={field.key} className="space-y-1.5">
+                <Label htmlFor={`social-${field.key}`}>{field.label}</Label>
+                <Input
+                  id={`social-${field.key}`}
+                  type={field.key === "website" ? "url" : "text"}
+                  value={socialLinks[field.key]}
+                  maxLength={200}
+                  disabled={isSaving}
+                  placeholder={field.placeholder}
+                  onChange={(event) => {
+                    const nextVal = event.target.value;
+                    setSocialLinks((prev) => ({
+                      ...prev,
+                      [field.key]: nextVal,
+                    }));
+                    clearError("socialLinks");
+                  }}
+                />
+              </div>
+            ))}
+            {fieldErrors.socialLinks?.[0] ? (
+              <p className="text-xs text-destructive">
+                {fieldErrors.socialLinks[0]}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="flex justify-end">
+        <Button type="submit" size="lg" disabled={isSaving}>
+          {isSaving ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              <span>{tr.common.saving}</span>
+            </>
+          ) : (
+            <>
+              <Save className="size-4" />
+              <span>{tr.settings.contacts.saveButton}</span>
+            </>
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+interface RestaurantSettingsTabsProps {
+  restaurant: Restaurant;
+}
+
+export function RestaurantSettingsTabs({
+  restaurant: initialRestaurant,
+}: RestaurantSettingsTabsProps) {
+  const [restaurant, setRestaurant] = useState<Restaurant>(initialRestaurant);
+  const [activeTab, setActiveTab] = useState("general");
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          {tr.settings.title}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {tr.settings.description}
+        </p>
+      </div>
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (typeof value === "string") {
+            setActiveTab(value);
+          }
+        }}
+        className="space-y-6"
+      >
+        <div className="overflow-x-auto pb-1">
+          <TabsList className="h-auto w-max min-w-full justify-start gap-1 p-1 sm:w-fit sm:min-w-0">
+            <TabsTrigger value="general" className="gap-2 px-3 py-2">
+              <Store className="size-4" />
+              <span>{tr.settings.tabs.generalAndBranding}</span>
+            </TabsTrigger>
+            <TabsTrigger value="location" className="gap-2 px-3 py-2">
+              <MapPin className="size-4" />
+              <span>{tr.settings.tabs.location}</span>
+            </TabsTrigger>
+            <TabsTrigger value="workingHours" className="gap-2 px-3 py-2">
+              <Clock className="size-4" />
+              <span>{tr.settings.tabs.workingHours}</span>
+            </TabsTrigger>
+            <TabsTrigger value="contacts" className="gap-2 px-3 py-2">
+              <Share2 className="size-4" />
+              <span>{tr.settings.tabs.contacts}</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="general">
+          <GeneralAndBrandingTab
+            restaurant={restaurant}
+            onSaved={setRestaurant}
+          />
+        </TabsContent>
+
+        <TabsContent value="location">
+          <LocationTab restaurant={restaurant} onSaved={setRestaurant} />
+        </TabsContent>
+
+        <TabsContent value="workingHours">
+          <WorkingHoursTab restaurant={restaurant} onSaved={setRestaurant} />
+        </TabsContent>
+
+        <TabsContent value="contacts">
+          <ContactsTab restaurant={restaurant} onSaved={setRestaurant} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

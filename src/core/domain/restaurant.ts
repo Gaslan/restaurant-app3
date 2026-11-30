@@ -32,6 +32,8 @@ export interface RestaurantSocialLinks {
   instagram?: string;
   facebook?: string;
   twitter?: string;
+  tiktok?: string;
+  youtube?: string;
   website?: string;
   whatsapp?: string;
 }

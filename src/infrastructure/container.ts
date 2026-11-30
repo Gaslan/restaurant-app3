@@ -85,6 +85,7 @@ export function getRestaurantService(): RestaurantService {
     instances.restaurantService = new RestaurantService(
       getRestaurantRepository(),
       getSubscriptionService(),
+      getStorageService(),
     );
   }
   return instances.restaurantService;
