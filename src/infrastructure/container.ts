@@ -1,0 +1,88 @@
+import type {
+  ICategoryRepository,
+  IMenuRepository,
+  IProductRepository,
+  IRestaurantRepository,
+  ISubscriptionRepository,
+} from "@/core/repositories";
+import type { IStorageService } from "@/core/services/storage.service";
+import { FirestoreCategoryRepository } from "./firestore/repositories/firestore-category.repository";
+import { FirestoreMenuRepository } from "./firestore/repositories/firestore-menu.repository";
+import { FirestoreProductRepository } from "./firestore/repositories/firestore-product.repository";
+import { FirestoreRestaurantRepository } from "./firestore/repositories/firestore-restaurant.repository";
+import { FirestoreSubscriptionRepository } from "./firestore/repositories/firestore-subscription.repository";
+import { CloudinaryStorageService } from "./storage/cloudinary-storage.service";
+
+interface InfrastructureInstances {
+  restaurantRepository?: IRestaurantRepository;
+  menuRepository?: IMenuRepository;
+  categoryRepository?: ICategoryRepository;
+  productRepository?: IProductRepository;
+  subscriptionRepository?: ISubscriptionRepository;
+  storageService?: IStorageService;
+}
+
+const instances: InfrastructureInstances = {};
+
+export function getRestaurantRepository(): IRestaurantRepository {
+  if (!instances.restaurantRepository) {
+    instances.restaurantRepository = new FirestoreRestaurantRepository();
+  }
+  return instances.restaurantRepository;
+}
+
+export function getMenuRepository(): IMenuRepository {
+  if (!instances.menuRepository) {
+    instances.menuRepository = new FirestoreMenuRepository();
+  }
+  return instances.menuRepository;
+}
+
+export function getCategoryRepository(): ICategoryRepository {
+  if (!instances.categoryRepository) {
+    instances.categoryRepository = new FirestoreCategoryRepository();
+  }
+  return instances.categoryRepository;
+}
+
+export function getProductRepository(): IProductRepository {
+  if (!instances.productRepository) {
+    instances.productRepository = new FirestoreProductRepository();
+  }
+  return instances.productRepository;
+}
+
+export function getSubscriptionRepository(): ISubscriptionRepository {
+  if (!instances.subscriptionRepository) {
+    instances.subscriptionRepository = new FirestoreSubscriptionRepository();
+  }
+  return instances.subscriptionRepository;
+}
+
+export function getStorageService(): IStorageService {
+  if (!instances.storageService) {
+    instances.storageService = new CloudinaryStorageService();
+  }
+  return instances.storageService;
+}
+
+export const container = {
+  get restaurantRepository(): IRestaurantRepository {
+    return getRestaurantRepository();
+  },
+  get menuRepository(): IMenuRepository {
+    return getMenuRepository();
+  },
+  get categoryRepository(): ICategoryRepository {
+    return getCategoryRepository();
+  },
+  get productRepository(): IProductRepository {
+    return getProductRepository();
+  },
+  get subscriptionRepository(): ISubscriptionRepository {
+    return getSubscriptionRepository();
+  },
+  get storageService(): IStorageService {
+    return getStorageService();
+  },
+};
