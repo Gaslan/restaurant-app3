@@ -387,6 +387,8 @@ export const tr = {
     freePrice: "Ücretsiz",
     unavailableOption: "Mevcut değil",
     soldOutNotice: "Bu ürün şu anda tükendi.",
+    productDetailTitle: "Ürün Detayı",
+    descriptionTitle: "Açıklama",
     loadingMenu: "Menü Yükleniyor...",
     notFoundTitle: "Restoran veya Menü Bulunamadı",
     notFoundDescription:

@@ -23,6 +23,16 @@ export function getCurrencySymbol(currency: string): string {
 }
 
 /**
+ * Verilen tutarı para birimi sembolü olmadan Türkçe sayı biçimiyle (örn. 45,00) döndürür.
+ */
+export function formatPriceAmount(amount: number): string {
+  return new Intl.NumberFormat("tr-TR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+/**
  * Verilen tutarı restoranın para birimine göre Türkçe yerel ayarlarla biçimlendirir.
  * Desteklenmeyen veya geçersiz para birimi kodlarında güvenli olarak TRY kullanır.
  */

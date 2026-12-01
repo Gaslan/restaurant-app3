@@ -72,6 +72,11 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
     ? activeCategoryId
     : (categories[0]?.id ?? "");
 
+  const selectedCategoryName = selectedProduct
+    ? categories.find((category) => category.id === selectedProduct.categoryId)
+        ?.name
+    : undefined;
+
   useEffect(() => {
     if (categories.length === 0) return;
 
@@ -239,7 +244,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                 <SelectTrigger
                   size="sm"
                   aria-label={tr.qr.switchMenuLabel}
-                  className="max-w-[140px] rounded-full sm:max-w-[190px]"
+                  className="max-w-35 rounded-full sm:max-w-47.5"
                   style={{
                     borderColor: "var(--brand-border)",
                     backgroundColor: "var(--brand-surface)",
@@ -511,7 +516,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                               sizes="112px"
                               className={cn(
                                 "object-cover transition-transform duration-300 group-hover:scale-105",
-                                product.isSoldOut ? "grayscale-[45%]" : "",
+                                product.isSoldOut ? "grayscale-45" : "",
                               )}
                             />
                           </div>
@@ -538,7 +543,9 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
 
       <ProductDetailViewer
         product={selectedProduct}
+        categoryName={selectedCategoryName}
         currency={restaurant.currency}
+        branding={restaurant.branding}
         onClose={() => setSelectedProduct(null)}
       />
 

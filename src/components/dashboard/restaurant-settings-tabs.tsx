@@ -1040,7 +1040,7 @@ function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
                 key={day}
                 className="flex flex-col gap-3 rounded-xl border bg-muted/20 p-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex items-center justify-between gap-4 sm:min-w-[200px]">
+                <div className="flex items-center justify-between gap-4 sm:min-w-50">
                   <span className="text-sm font-medium text-foreground">
                     {tr.days[day]}
                   </span>
@@ -1078,7 +1078,7 @@ function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
                       onChange={(event) =>
                         updateDay(day, { openTime: event.target.value })
                       }
-                      className="h-9 w-[124px] font-mono text-sm tabular-nums"
+                      className="h-9 w-31 font-mono text-sm tabular-nums"
                     />
                   </div>
 
@@ -1099,7 +1099,7 @@ function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
                       onChange={(event) =>
                         updateDay(day, { closeTime: event.target.value })
                       }
-                      className="h-9 w-[124px] font-mono text-sm tabular-nums"
+                      className="h-9 w-31 font-mono text-sm tabular-nums"
                     />
                   </div>
                 </div>
