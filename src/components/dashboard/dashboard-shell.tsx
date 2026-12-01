@@ -117,8 +117,8 @@ function SidebarBody({
   ] as const;
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b px-4">
+    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-sidebar-border px-4">
         <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <UtensilsCrossed className="size-4" />
         </span>
@@ -169,7 +169,7 @@ function SidebarBody({
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 isActive
                   ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               )}
             >
               <Icon className="size-4 shrink-0" />
@@ -228,7 +228,7 @@ export function DashboardShell({
 
   return (
     <div className="flex min-h-dvh overflow-x-clip bg-muted/30">
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:bg-background">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar">
         <SidebarBody
           user={user}
           activeRestaurant={activeRestaurant}

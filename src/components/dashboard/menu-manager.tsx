@@ -114,7 +114,7 @@ function SortableMenuRow({
       className={cn(
         "group flex flex-col gap-3 rounded-xl border bg-card p-4 transition-colors sm:flex-row sm:items-center sm:justify-between",
         isDragging
-          ? "relative z-20 border-primary/50 shadow-lg ring-2 ring-primary/20"
+          ? "relative z-20 border-primary/60 ring-2 ring-primary/20"
           : "hover:border-border/80",
         !menu.isActive ? "bg-muted/30" : null,
       )}
@@ -468,7 +468,7 @@ export function MenuManager({
               {tr.menu.title}
             </h1>
             {menus.length > 0 ? (
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="tabular-nums">
                 {activeCount} / {menus.length} {tr.menu.statusActive}
               </Badge>
             ) : null}
@@ -489,7 +489,7 @@ export function MenuManager({
       </div>
 
       {menus.length === 0 ? (
-        <Card className="border-dashed">
+        <Card className="border border-dashed border-border ring-0 shadow-none">
           <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <UtensilsCrossed className="size-5" />
@@ -594,7 +594,7 @@ export function MenuManager({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor={descInputId}>{tr.menu.descriptionLabel}</Label>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {description.length} / 300
                 </span>
               </div>

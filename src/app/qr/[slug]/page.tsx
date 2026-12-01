@@ -69,7 +69,6 @@ async function WelcomeContent({
             sizes="100vw"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/15 to-transparent" />
         </div>
       ) : null}
 
@@ -83,7 +82,7 @@ async function WelcomeContent({
             }
           >
             {restaurant.logoUrl ? (
-              <div className="relative size-24 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-md sm:size-28">
+              <div className="relative size-24 overflow-hidden rounded-2xl border-2 border-border bg-card sm:size-28">
                 <Image
                   src={restaurant.logoUrl}
                   alt={restaurant.name}
@@ -95,7 +94,7 @@ async function WelcomeContent({
               </div>
             ) : (
               <div
-                className="flex size-24 items-center justify-center rounded-2xl border-2 border-white text-2xl font-bold tracking-tight shadow-md sm:size-28 sm:text-3xl"
+                className="flex size-24 items-center justify-center rounded-2xl border-2 border-border text-2xl font-bold tracking-tight sm:size-28 sm:text-3xl"
                 style={{
                   backgroundColor: "var(--brand-primary)",
                   color: "var(--brand-on-primary)",
@@ -160,7 +159,7 @@ async function WelcomeContent({
                   key={menu.id}
                   href={`/qr/${restaurant.slug}/${menu.id}`}
                   prefetch={true}
-                  className="group relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border p-4 transition-all hover:shadow-sm focus-visible:ring-2 focus-visible:outline-none sm:p-5"
+                  className="group relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5"
                   style={{
                     borderColor: "var(--brand-border)",
                     backgroundColor: "var(--brand-surface)",

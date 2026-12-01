@@ -168,7 +168,7 @@ function SortableProductRow({
       className={cn(
         "group flex flex-col gap-3.5 rounded-xl border bg-card p-3.5 transition-colors lg:flex-row lg:items-center lg:justify-between lg:p-4",
         isDragging
-          ? "relative z-20 border-primary/50 shadow-lg ring-2 ring-primary/20"
+          ? "relative z-20 border-primary/60 ring-2 ring-primary/20"
           : "hover:border-border/80",
         !product.isActive ? "bg-muted/30" : null,
       )}
@@ -240,14 +240,14 @@ function SortableProductRow({
             </span>
 
             {hasVariations ? (
-              <Badge variant="outline" className="gap-1 font-normal">
+              <Badge variant="outline" className="gap-1 font-normal tabular-nums">
                 <Layers className="size-3" />
                 <span>{product.variations.length} varyasyon</span>
               </Badge>
             ) : null}
 
             {product.optionGroups.length > 0 ? (
-              <Badge variant="outline" className="gap-1 font-normal">
+              <Badge variant="outline" className="gap-1 font-normal tabular-nums">
                 <SlidersHorizontal className="size-3" />
                 <span>{product.optionGroups.length} opsiyon grubu</span>
               </Badge>
@@ -266,14 +266,14 @@ function SortableProductRow({
                 </Badge>
               ))}
               {hiddenBadgeCount > 0 ? (
-                <Badge variant="outline" className="text-[11px] font-normal">
+                <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
                   +{hiddenBadgeCount}
                 </Badge>
               ) : null}
               {product.allergenKeys.length > 0 ? (
                 <Badge
                   variant="outline"
-                  className="gap-1 border-amber-500/40 bg-amber-500/10 text-[11px] font-medium text-amber-800 dark:text-amber-300"
+                  className="gap-1 border-amber-500/40 bg-amber-500/10 text-[11px] font-medium text-amber-800 tabular-nums dark:text-amber-300"
                 >
                   <ShieldAlert className="size-3" />
                   <span>{product.allergenKeys.length} alerjen</span>
@@ -603,12 +603,12 @@ export function ProductListManager({
                   : tr.category.statusInactive}
               </Badge>
               {products.length > 0 ? (
-                <Badge variant="outline">
+                <Badge variant="outline" className="tabular-nums">
                   {activeCount} / {products.length} Ürün
                 </Badge>
               ) : null}
               {soldOutCount > 0 ? (
-                <Badge variant="destructive">{soldOutCount} Tükendi</Badge>
+                <Badge variant="destructive" className="tabular-nums">{soldOutCount} Tükendi</Badge>
               ) : null}
             </div>
             <p className="max-w-2xl text-sm text-muted-foreground">
@@ -627,7 +627,7 @@ export function ProductListManager({
       </div>
 
       {products.length === 0 ? (
-        <Card className="border-dashed">
+        <Card className="border border-dashed border-border ring-0 shadow-none">
           <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <UtensilsCrossed className="size-5" />

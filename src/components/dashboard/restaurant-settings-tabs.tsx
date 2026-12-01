@@ -361,7 +361,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          <Card>
+          <Card className="border border-border ring-0 shadow-none">
             <CardHeader>
               <CardTitle className="text-base">
                 {tr.settings.general.sectionTitle}
@@ -456,7 +456,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
                   <Label htmlFor="settings-slogan">
                     {tr.settings.general.sloganLabel}
                   </Label>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {slogan.length}/160
                   </span>
                 </div>
@@ -539,7 +539,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border border-border ring-0 shadow-none">
             <CardHeader>
               <CardTitle className="text-base">
                 {tr.settings.branding.sectionTitle}
@@ -641,7 +641,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
 
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-6">
-            <Card>
+            <Card className="border border-border ring-0 shadow-none">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Palette className="size-4" />
@@ -653,7 +653,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
               </CardHeader>
               <CardContent>
                 <div
-                  className="overflow-hidden rounded-2xl border shadow-sm transition-colors"
+                  className="overflow-hidden rounded-2xl border border-border transition-colors"
                   style={{
                     backgroundColor: previewBg,
                     color: previewBgText,
@@ -664,7 +664,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
                     style={{ backgroundColor: previewPrimary }}
                   />
                   <div className="space-y-5 p-6 text-center">
-                    <div className="mx-auto flex size-20 items-center justify-center overflow-hidden rounded-2xl border bg-white shadow-xs">
+                    <div className="mx-auto flex size-20 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card">
                       {logo ? (
                         <Image
                           src={logo.url}
@@ -675,7 +675,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
                         />
                       ) : (
                         <span
-                          className="flex size-full items-center justify-center text-xl font-bold tracking-tight text-white"
+                          className="flex size-full items-center justify-center text-xl font-bold tracking-tight text-primary-foreground"
                           style={{ backgroundColor: previewPrimary }}
                         >
                           {getRestaurantInitials(name || restaurant.name)}
@@ -703,7 +703,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
 
                     <div className="space-y-2 pt-1">
                       <div
-                        className="w-full rounded-xl px-4 py-2.5 text-sm font-semibold shadow-xs"
+                        className="w-full rounded-xl px-4 py-2.5 text-sm font-semibold"
                         style={{
                           backgroundColor: previewAccent,
                           color: previewAccentText,
@@ -823,7 +823,7 @@ function LocationTab({ restaurant, onSaved }: TabProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <Card>
+      <Card className="border border-border ring-0 shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <MapPin className="size-4" />
@@ -1009,7 +1009,7 @@ function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <Card>
+      <Card className="border border-border ring-0 shadow-none">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -1078,7 +1078,7 @@ function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
                       onChange={(event) =>
                         updateDay(day, { openTime: event.target.value })
                       }
-                      className="h-9 w-[124px] font-mono text-sm"
+                      className="h-9 w-[124px] font-mono text-sm tabular-nums"
                     />
                   </div>
 
@@ -1099,7 +1099,7 @@ function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
                       onChange={(event) =>
                         updateDay(day, { closeTime: event.target.value })
                       }
-                      className="h-9 w-[124px] font-mono text-sm"
+                      className="h-9 w-[124px] font-mono text-sm tabular-nums"
                     />
                   </div>
                 </div>
@@ -1256,7 +1256,7 @@ function ContactsTab({ restaurant, onSaved }: TabProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="border border-border ring-0 shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Phone className="size-4" />
@@ -1353,7 +1353,7 @@ function ContactsTab({ restaurant, onSaved }: TabProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border border-border ring-0 shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Share2 className="size-4" />

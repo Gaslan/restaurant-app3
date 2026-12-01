@@ -130,7 +130,7 @@ async function DashboardOverviewContent({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="md:col-span-2">
+        <Card className="border border-border ring-0 shadow-none md:col-span-2">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <Globe className="size-4" />
@@ -159,13 +159,13 @@ async function DashboardOverviewContent({
           </CardContent>
         </Card>
 
-        <Card className="flex flex-col justify-between">
+        <Card className="flex flex-col justify-between border border-border ring-0 shadow-none">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <UtensilsCrossed className="size-4" />
               <span>{tr.dashboard.menusCountLabel}</span>
             </div>
-            <CardTitle className="pt-1 text-lg">
+            <CardTitle className="pt-1 text-lg tabular-nums">
               {totalMenusCount} {tr.menu.title}
             </CardTitle>
           </CardHeader>
@@ -173,7 +173,7 @@ async function DashboardOverviewContent({
             <p className="text-xs text-muted-foreground">
               {totalMenusCount > 0 ? (
                 <>
-                  <span className="font-semibold text-foreground">
+                  <span className="font-semibold text-foreground tabular-nums">
                     {activeMenusCount}
                   </span>{" "}
                   aktif menü QR menüde yayında.
@@ -195,7 +195,7 @@ async function DashboardOverviewContent({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border border-border ring-0 shadow-none">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <Coins className="size-4" />
@@ -230,13 +230,13 @@ async function DashboardOverviewContent({
                 href={action.href}
                 className="group block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <Card className="h-full transition-colors group-hover:border-primary/40 group-hover:bg-muted/20">
+                <Card className="h-full border border-border ring-0 shadow-none transition-colors group-hover:border-primary/40 group-hover:bg-muted/20">
                   <CardHeader className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                         <Icon className="size-4" />
                       </div>
-                      <Badge variant="outline">{action.badgeLabel}</Badge>
+                      <Badge variant="outline" className="tabular-nums">{action.badgeLabel}</Badge>
                     </div>
                     <CardTitle className="flex items-center gap-1.5 text-base">
                       <span>{action.title}</span>

@@ -199,7 +199,7 @@ export function OnboardingForm({
   const previewSlug = slug.trim() || "restoran-adiniz";
 
   return (
-    <Card className="w-full max-w-xl border-border/80 shadow-sm">
+    <Card className="w-full max-w-xl border border-border ring-0 shadow-none">
       <CardHeader className="space-y-1.5 border-b pb-5">
         <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
           <Sparkles className="size-3.5" />
@@ -350,7 +350,7 @@ export function OnboardingForm({
               <Label htmlFor="restaurant-slogan">
                 {tr.onboarding.sloganLabel}
               </Label>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {slogan.length}/160
               </span>
             </div>

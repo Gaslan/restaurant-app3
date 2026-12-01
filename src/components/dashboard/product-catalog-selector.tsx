@@ -114,7 +114,7 @@ export function ProductCatalogSelector({
                   className={cn(
                     "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors",
                     isSelected
-                      ? "border-amber-600 bg-amber-600 text-white"
+                      ? "border-amber-600 bg-amber-600 text-primary-foreground"
                       : "border-border bg-background",
                   )}
                 >

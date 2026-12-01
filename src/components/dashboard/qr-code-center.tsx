@@ -63,7 +63,6 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
   const exportSvgRef = useRef<SVGSVGElement | null>(null);
 
   const brandPrimary = restaurant.branding.primaryColor || "#18181b";
-  const brandAccent = restaurant.branding.accentColor || "#d97706";
   const qrFgColor = colorMode === "brand" ? brandPrimary : "#000000";
 
   async function handleCopyUrl() {
@@ -166,7 +165,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          <Card>
+          <Card className="border border-border ring-0 shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Globe className="size-4" />
@@ -204,7 +203,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border border-border ring-0 shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Palette className="size-4" />
@@ -229,7 +228,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className="size-6 shrink-0 rounded-full border shadow-xs"
+                      className="size-6 shrink-0 rounded-full border border-border"
                       style={{ backgroundColor: brandPrimary }}
                     />
                     <div>
@@ -257,7 +256,10 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="size-6 shrink-0 rounded-full border bg-black shadow-xs" />
+                    <span
+                      className="size-6 shrink-0 rounded-full border border-border"
+                      style={{ backgroundColor: "#000000" }}
+                    />
                     <div>
                       <p className="text-sm font-medium text-foreground">
                         {tr.qr.colorStyleMono}
@@ -275,7 +277,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border border-border ring-0 shadow-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Download className="size-4" />
@@ -306,7 +308,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
 
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-6">
-            <Card>
+            <Card className="border border-border ring-0 shadow-none">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <QrCode className="size-4" />
@@ -317,16 +319,16 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-hidden rounded-2xl border bg-white text-zinc-900 shadow-sm">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
                   <div
                     className="h-2.5 w-full"
                     style={{
-                      background: `linear-gradient(90deg, ${brandPrimary}, ${brandAccent})`,
+                      backgroundColor: brandPrimary,
                     }}
                   />
 
                   <div className="flex flex-col items-center space-y-4 px-6 py-7 text-center">
-                    <div className="flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs">
+                    <div className="flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background">
                       {restaurant.logo ? (
                         <Image
                           src={restaurant.logo.url}
@@ -337,7 +339,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                         />
                       ) : (
                         <span
-                          className="flex size-full items-center justify-center text-lg font-bold text-white"
+                          className="flex size-full items-center justify-center text-lg font-bold text-primary-foreground"
                           style={{ backgroundColor: brandPrimary }}
                         >
                           {getRestaurantInitials(restaurant.name)}
@@ -346,17 +348,17 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                     </div>
 
                     <div className="space-y-1">
-                      <h2 className="text-lg font-bold tracking-tight text-zinc-950">
+                      <h2 className="text-lg font-bold tracking-tight text-foreground">
                         {restaurant.name}
                       </h2>
                       {restaurant.description ? (
-                        <p className="mx-auto max-w-xs text-xs leading-relaxed text-zinc-600">
+                        <p className="mx-auto max-w-xs text-xs leading-relaxed text-muted-foreground">
                           {restaurant.description}
                         </p>
                       ) : null}
                     </div>
 
-                    <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs">
+                    <div className="rounded-2xl border border-border bg-background p-4">
                       <QRCodeSVG
                         value={publicUrl}
                         size={212}
@@ -375,7 +377,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                       >
                         {tr.qr.tableCardScanHint}
                       </p>
-                      <p className="font-mono text-xs text-zinc-500">
+                      <p className="font-mono text-xs text-muted-foreground">
                         /qr/{restaurant.slug}
                       </p>
                     </div>

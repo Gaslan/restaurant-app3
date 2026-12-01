@@ -9,11 +9,11 @@ export default function RootNotFoundPage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-muted/20 px-6 py-16 text-center text-foreground">
       <div className="flex max-w-md flex-col items-center space-y-5">
-        <div className="flex size-16 items-center justify-center rounded-2xl border bg-background shadow-xs">
+        <div className="flex size-16 items-center justify-center rounded-2xl border border-border bg-background">
           <Compass className="size-7 text-muted-foreground" />
         </div>
 
-        <Badge variant="outline" className="font-mono text-xs">
+        <Badge variant="outline" className="font-mono text-xs tabular-nums">
           {tr.systemPages.notFoundCode}
         </Badge>
 

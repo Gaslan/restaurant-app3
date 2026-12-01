@@ -248,7 +248,7 @@ export function ImageUploadField({
             </>
           ) : (
             <>
-              <span className="flex size-10 items-center justify-center rounded-full bg-background shadow-xs ring-1 ring-border">
+              <span className="flex size-10 items-center justify-center rounded-full border border-border bg-background">
                 {isDragging ? (
                   <UploadCloud className="size-5 text-primary" />
                 ) : (

@@ -185,7 +185,7 @@ export function ProductOptionGroupsEditor({
                       className={cn(
                         "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                         group.selectionType === "single"
-                          ? "bg-primary text-primary-foreground shadow-xs"
+                          ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -203,7 +203,7 @@ export function ProductOptionGroupsEditor({
                       className={cn(
                         "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                         group.selectionType === "multiple"
-                          ? "bg-primary text-primary-foreground shadow-xs"
+                          ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -269,7 +269,7 @@ export function ProductOptionGroupsEditor({
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold tracking-wide text-muted-foreground">
+                  <p className="text-xs font-semibold tracking-wide text-muted-foreground tabular-nums">
                     {tr.product.optionsListLabel} ({group.options.length})
                   </p>
                   <Button

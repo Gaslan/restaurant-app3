@@ -65,7 +65,7 @@ export function LoginCard() {
   }
 
   return (
-    <Card className="w-full max-w-md border-border/80 shadow-sm">
+    <Card className="w-full max-w-md border border-border ring-0 shadow-none">
       <CardHeader className="space-y-2 pb-2 text-center">
         <CardTitle className="text-xl font-semibold tracking-tight">
           {tr.auth.loginTitle}

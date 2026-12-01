@@ -272,7 +272,7 @@ export function LocationMapPickerInner({
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <MapPin className="size-3.5 shrink-0" />
           {hasCoordinates ? (
-            <span className="font-mono font-medium text-foreground">
+            <span className="font-mono font-medium text-foreground tabular-nums">
               {latitude.toFixed(6)}, {longitude.toFixed(6)}
             </span>
           ) : (

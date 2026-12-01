@@ -68,14 +68,14 @@ async function NewRestaurantContent({
           </p>
         </div>
 
-        <Badge variant="outline" className="w-fit shrink-0 px-3 py-1 text-xs">
+        <Badge variant="outline" className="w-fit shrink-0 px-3 py-1 text-xs tabular-nums">
           {planName}: {summary.usedRestaurants} /{" "}
           {summary.subscription.maxRestaurants} Restoran
         </Badge>
       </div>
 
       {!summary.canCreateRestaurant ? (
-        <Card className="max-w-xl border-amber-500/40 bg-amber-500/5">
+        <Card className="max-w-xl border border-amber-500/40 bg-amber-500/5 ring-0 shadow-none">
           <CardHeader className="space-y-2">
             <div className="flex size-10 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400">
               <ShieldAlert className="size-5" />
@@ -99,7 +99,7 @@ async function NewRestaurantContent({
                 <span className="text-muted-foreground">
                   {tr.subscription.quotaUsageLabel}
                 </span>
-                <span className="font-mono font-semibold text-foreground">
+                <span className="font-mono font-semibold text-foreground tabular-nums">
                   {summary.usedRestaurants} /{" "}
                   {summary.subscription.maxRestaurants}
                 </span>

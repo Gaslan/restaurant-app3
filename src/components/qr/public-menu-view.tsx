@@ -188,7 +188,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
               className="flex min-w-0 items-center gap-2.5 focus-visible:outline-none"
             >
               {restaurant.logoUrl ? (
-                <div className="relative size-8 shrink-0 overflow-hidden rounded-lg border border-black/10 bg-white">
+                <div className="relative size-8 shrink-0 overflow-hidden rounded-lg border border-border bg-card">
                   <Image
                     src={restaurant.logoUrl}
                     alt={restaurant.name}
@@ -304,8 +304,8 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                   type="button"
                   onClick={() => handleCategoryClick(category.id)}
                   className={cn(
-                    "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:outline-none sm:text-sm",
-                    isSelected ? "shadow-xs" : "hover:opacity-80",
+                    "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none sm:text-sm",
+                    !isSelected && "hover:opacity-80",
                   )}
                   style={
                     isSelected
@@ -384,7 +384,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                   style={{ borderColor: "var(--brand-border)" }}
                 >
                   {category.imageUrl ? (
-                    <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-black/10 bg-muted sm:size-14">
+                    <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:size-14">
                       <Image
                         src={category.imageUrl}
                         alt={category.name}
@@ -423,7 +423,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                         type="button"
                         onClick={() => setSelectedProduct(product)}
                         className={cn(
-                          "group flex w-full items-stretch justify-between gap-3.5 rounded-2xl border p-3.5 text-left transition-all hover:shadow-sm focus-visible:ring-2 focus-visible:outline-none sm:p-4",
+                          "group flex w-full items-stretch justify-between gap-3.5 rounded-2xl border p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-4",
                           product.isSoldOut ? "opacity-75" : "",
                         )}
                         style={{
@@ -502,7 +502,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                         </div>
 
                         {product.imageUrl ? (
-                          <div className="relative size-24 shrink-0 self-center overflow-hidden rounded-xl border border-black/5 bg-muted sm:size-28">
+                          <div className="relative size-24 shrink-0 self-center overflow-hidden rounded-xl border border-border bg-muted sm:size-28">
                             <Image
                               src={product.imageUrl}
                               alt={product.name}

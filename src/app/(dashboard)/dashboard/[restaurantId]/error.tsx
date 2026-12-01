@@ -41,7 +41,7 @@ export default function DashboardRestaurantError({
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center py-8">
-      <Card className="w-full max-w-md border-destructive/30">
+      <Card className="w-full max-w-md border border-destructive/30 ring-0 shadow-none">
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
             <AlertTriangle className="size-6" />

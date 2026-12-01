@@ -228,7 +228,7 @@ export function LiveOpenStatusBadge({
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
         isOpenNow
           ? "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-          : "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+          : "border-destructive/30 bg-destructive/10 text-destructive",
         className,
       )}
     >
@@ -236,7 +236,7 @@ export function LiveOpenStatusBadge({
         aria-hidden="true"
         className={cn(
           "size-2 rounded-full",
-          isOpenNow ? "bg-emerald-500" : "bg-rose-500",
+          isOpenNow ? "bg-emerald-500" : "bg-destructive",
         )}
       />
       <span>{isOpenNow ? tr.qr.openNow : tr.qr.closedNow}</span>

@@ -91,7 +91,7 @@ export function DeleteRestaurantDangerZone({
   }
 
   return (
-    <Card className="border-destructive/40 bg-destructive/5">
+    <Card className="border border-destructive/40 bg-destructive/5 ring-0 shadow-none">
       <CardHeader className="space-y-1.5">
         <CardTitle className="flex items-center gap-2 text-base text-destructive">
           <AlertTriangle className="size-4 shrink-0" />

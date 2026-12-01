@@ -260,7 +260,7 @@ export function ProductForm({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <Card>
+        <Card className="border border-border ring-0 shadow-none">
           <CardHeader>
             <CardTitle>{tr.product.basicSectionTitle}</CardTitle>
             <CardDescription>
@@ -402,7 +402,7 @@ export function ProductForm({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border border-border ring-0 shadow-none">
           <CardContent className="pt-6">
             <ProductVariationsEditor
               variations={variations}
@@ -414,7 +414,7 @@ export function ProductForm({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border border-border ring-0 shadow-none">
           <CardContent className="pt-6">
             <ProductOptionGroupsEditor
               optionGroups={optionGroups}
@@ -426,7 +426,7 @@ export function ProductForm({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border border-border ring-0 shadow-none">
           <CardHeader>
             <CardTitle>{tr.product.catalogSectionTitle}</CardTitle>
             <CardDescription>

@@ -62,7 +62,7 @@ export function RestaurantLogoAvatar({
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-md text-xs font-semibold text-white ${sizeClass}`}
+      className={`flex shrink-0 items-center justify-center rounded-md text-xs font-semibold text-primary-foreground ${sizeClass}`}
       style={{
         backgroundColor: restaurant.branding?.primaryColor || "#18181b",
       }}

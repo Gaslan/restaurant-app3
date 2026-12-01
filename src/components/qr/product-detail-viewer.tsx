@@ -100,7 +100,7 @@ function ProductDetailBody({
       ) : null}
 
       {product.isSoldOut ? (
-        <div className="flex items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm font-medium text-rose-700 dark:text-rose-300">
+        <div className="flex items-center gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive">
           <AlertCircle className="size-4 shrink-0" />
           <span>{tr.qr.soldOutNotice}</span>
         </div>
@@ -213,7 +213,7 @@ function ProductDetailBody({
                     </Badge>
                     {group.selectionType === "multiple" &&
                     group.maxSelections ? (
-                      <Badge variant="outline" className="text-[11px]">
+                      <Badge variant="outline" className="text-[11px] tabular-nums">
                         En fazla {group.maxSelections}
                       </Badge>
                     ) : null}

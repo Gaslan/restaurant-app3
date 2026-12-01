@@ -18,7 +18,7 @@ async function LoginGate() {
 
 function LoginCardFallback() {
   return (
-    <div className="w-full max-w-md rounded-xl border bg-card p-6 shadow-sm">
+    <div className="w-full max-w-md rounded-xl border border-border bg-card p-6">
       <Skeleton className="mx-auto h-6 w-48" />
       <Skeleton className="mx-auto mt-3 h-4 w-64" />
       <Skeleton className="mt-6 h-11 w-full" />

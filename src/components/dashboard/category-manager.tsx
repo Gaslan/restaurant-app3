@@ -125,7 +125,7 @@ function SortableCategoryRow({
       className={cn(
         "group flex flex-col gap-3 rounded-xl border bg-card p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-4",
         isDragging
-          ? "relative z-20 border-primary/50 shadow-lg ring-2 ring-primary/20"
+          ? "relative z-20 border-primary/60 ring-2 ring-primary/20"
           : "hover:border-border/80",
         !category.isActive ? "bg-muted/30" : null,
       )}
@@ -544,7 +544,7 @@ export function CategoryManager({
                 {menu.isActive ? tr.menu.statusActive : tr.menu.statusInactive}
               </Badge>
               {categories.length > 0 ? (
-                <Badge variant="outline">
+                <Badge variant="outline" className="tabular-nums">
                   {activeCount} / {categories.length} {tr.category.title}
                 </Badge>
               ) : null}
@@ -566,7 +566,7 @@ export function CategoryManager({
       </div>
 
       {categories.length === 0 ? (
-        <Card className="border-dashed">
+        <Card className="border border-dashed border-border ring-0 shadow-none">
           <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <FolderOpen className="size-5" />
@@ -674,7 +674,7 @@ export function CategoryManager({
                 <Label htmlFor={descInputId}>
                   {tr.category.descriptionLabel}
                 </Label>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {description.length} / 300
                 </span>
               </div>

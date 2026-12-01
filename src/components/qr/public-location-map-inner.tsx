@@ -99,7 +99,7 @@ export function PublicLocationMapInner({
       <div
         ref={containerRef}
         aria-label={`${restaurantName} harita konumu`}
-        className="relative isolate z-0 h-52 w-full overflow-hidden rounded-xl border border-black/10 bg-muted/40 sm:h-60"
+        className="relative isolate z-0 h-52 w-full overflow-hidden rounded-xl border border-border bg-muted/40 sm:h-60"
       />
 
       <div className="flex flex-wrap items-center gap-2">

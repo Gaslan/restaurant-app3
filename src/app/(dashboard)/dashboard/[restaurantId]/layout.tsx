@@ -69,7 +69,7 @@ async function DashboardLayoutGuard({
 function DashboardLayoutSkeleton() {
   return (
     <div className="flex min-h-dvh bg-muted/30">
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:border-r lg:bg-background lg:p-4">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar lg:p-4">
         <Skeleton className="h-8 w-36" />
         <Skeleton className="mt-6 h-14 w-full rounded-lg" />
         <div className="mt-6 space-y-2">

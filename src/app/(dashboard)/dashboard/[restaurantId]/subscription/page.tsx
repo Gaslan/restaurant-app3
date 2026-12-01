@@ -98,7 +98,7 @@ async function SubscriptionPageContent({
         ) : null}
       </div>
 
-      <Card>
+      <Card className="border border-border ring-0 shadow-none">
         <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -123,7 +123,7 @@ async function SubscriptionPageContent({
             <CreditCard className="size-4 shrink-0 text-foreground" />
             <span>
               {tr.subscription.remainingQuotaLabel}:{" "}
-              <strong className="font-semibold text-foreground">
+              <strong className="font-semibold text-foreground tabular-nums">
                 {remainingRestaurants}
               </strong>
             </span>
@@ -136,7 +136,7 @@ async function SubscriptionPageContent({
               <span className="font-medium text-foreground">
                 {tr.subscription.quotaUsageLabel}
               </span>
-              <span className="font-mono text-sm font-semibold text-foreground">
+              <span className="font-mono text-sm font-semibold text-foreground tabular-nums">
                 {usedRestaurants} / {subscription.maxRestaurants} Restoran
                 Kullanılıyor
               </span>
@@ -168,7 +168,7 @@ async function SubscriptionPageContent({
                 <Building2 className="size-4 text-muted-foreground" />
                 <span>{tr.subscription.ownedRestaurantsTitle}</span>
               </h2>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {restaurants.length} kayıt
               </span>
             </div>
@@ -242,9 +242,9 @@ async function SubscriptionPageContent({
               <Card
                 key={planCode}
                 className={cn(
-                  "flex flex-col justify-between",
+                  "flex flex-col justify-between border border-border ring-0 shadow-none",
                   isCurrentPlan && "border-primary ring-1 ring-primary/20",
-                  !isCurrentPlan && isHighlighted && "border-border/90",
+                  !isCurrentPlan && isHighlighted && "border-border",
                 )}
               >
                 <CardHeader className="space-y-3">
@@ -266,7 +266,7 @@ async function SubscriptionPageContent({
                   </div>
 
                   <div>
-                    <p className="text-2xl font-bold tracking-tight text-foreground">
+                    <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
                       {limit} Restoran
                     </p>
                     <CardDescription className="mt-1.5 text-xs leading-relaxed">

@@ -106,7 +106,7 @@ export default function HomePage() {
           {FEATURES.map((feature) => {
             const Icon = feature.icon;
             return (
-              <Card key={feature.title} className="border-border/80">
+              <Card key={feature.title} className="border border-border ring-0 shadow-none">
                 <CardHeader className="space-y-2">
                   <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground">
                     <Icon className="size-4" />
