@@ -21,6 +21,7 @@ import {
   type CreateMenuFormInput,
   type UpdateMenuFormInput,
 } from "../validators/menu.schema";
+import { isOwnedCloudinaryPublicId } from "../validators/restaurant.schema";
 
 export class MenuService {
   constructor(
@@ -252,7 +253,11 @@ export class MenuService {
         [
           ...categories.map((cat) => cat.image?.publicId),
           ...products.map((product) => product.image?.publicId),
-        ].filter((id): id is string => Boolean(id)),
+        ].filter(
+          (id): id is string =>
+            Boolean(id) &&
+            isOwnedCloudinaryPublicId(id as string, restaurant.id),
+        ),
       ),
     );
 

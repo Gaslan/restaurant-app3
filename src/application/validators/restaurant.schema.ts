@@ -1,4 +1,48 @@
 import { z } from "zod";
+import type { ImageAsset } from "@/core/domain";
+import { ForbiddenError } from "@/core/errors/domain-errors";
+
+export const CLOUDINARY_IMAGE_FOLDERS = [
+  "logos",
+  "categories",
+  "products",
+] as const;
+
+export type CloudinaryImageFolder = (typeof CLOUDINARY_IMAGE_FOLDERS)[number];
+
+export const entityIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Geçersiz kayıt kimliği.")
+  .max(128, "Geçersiz kayıt kimliği.")
+  .regex(/^[A-Za-z0-9_-]+$/, "Geçersiz kayıt kimliği.");
+
+const CLOUDINARY_PUBLIC_ID_REGEX =
+  /^restaurants\/[A-Za-z0-9_-]+\/(logos|categories|products)\/[A-Za-z0-9/_-]+$/;
+
+export function isOwnedCloudinaryPublicId(
+  publicId: string,
+  restaurantId: string,
+  folder?: CloudinaryImageFolder,
+): boolean {
+  if (!publicId || publicId.includes("..") || publicId.includes("//")) {
+    return false;
+  }
+  const prefix = folder
+    ? `restaurants/${restaurantId}/${folder}/`
+    : `restaurants/${restaurantId}/`;
+  return publicId.startsWith(prefix);
+}
+
+export function assertImageAssetBelongsToRestaurant(
+  asset: ImageAsset | null | undefined,
+  restaurantId: string,
+  folder: CloudinaryImageFolder,
+): void {
+  if (asset && !isOwnedCloudinaryPublicId(asset.publicId, restaurantId, folder)) {
+    throw new ForbiddenError("Bu görsel seçili restorana ait değil.");
+  }
+}
 
 export const RESERVED_RESTAURANT_SLUGS: ReadonlySet<string> = new Set([
   "admin",
@@ -61,8 +105,29 @@ export const currencyCodeSchema = z.enum(["TRY", "USD", "EUR", "GBP"], {
 });
 
 export const imageAssetSchema = z.object({
-  url: z.url("Geçerli bir görsel bağlantısı olmalıdır."),
-  publicId: z.string().trim().min(1, "Görsel kimliği boş olamaz."),
+  url: z
+    .url("Geçerli bir görsel bağlantısı olmalıdır.")
+    .refine((value) => {
+      try {
+        const parsed = new URL(value);
+        return (
+          parsed.protocol === "https:" &&
+          parsed.hostname === "res.cloudinary.com"
+        );
+      } catch {
+        return false;
+      }
+    }, "Görsel bağlantısı yalnızca güvenli Cloudinary adresi olabilir."),
+  publicId: z
+    .string()
+    .trim()
+    .min(1, "Görsel kimliği boş olamaz.")
+    .max(300, "Görsel kimliği geçersiz.")
+    .regex(CLOUDINARY_PUBLIC_ID_REGEX, "Görsel kimliği geçersiz formatta.")
+    .refine(
+      (value) => !value.includes("..") && !value.includes("//"),
+      "Görsel kimliği geçersiz.",
+    ),
 });
 
 export const hexColorSchema = z

@@ -12,6 +12,7 @@ import {
   type ReorderProductInput,
   type UpdateProductFormInput,
 } from "@/application/validators/product.schema";
+import { entityIdSchema } from "@/application/validators/restaurant.schema";
 import type { Product } from "@/core/domain";
 import { DomainError, ValidationError } from "@/core/errors/domain-errors";
 import { requireSession } from "@/infrastructure/auth/session";
@@ -70,6 +71,20 @@ export async function createProductAction(
 ): Promise<ActionResult<Product>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü veya kategori kimliği.",
+    };
+  }
+
   const parsed = createProductSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -82,14 +97,19 @@ export async function createProductAction(
   try {
     const { product, restaurantSlug } =
       await container.productService.createProduct(
-        restaurantId,
-        menuId,
-        categoryId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedIds.data.categoryId,
         session.user.id,
         parsed.data,
       );
 
-    revalidateProductPaths(restaurantId, menuId, categoryId, restaurantSlug);
+    revalidateProductPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      parsedIds.data.categoryId,
+      restaurantSlug,
+    );
 
     return {
       success: true,
@@ -112,6 +132,21 @@ export async function updateProductAction(
 ): Promise<ActionResult<Product>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+      productId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId, productId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü, kategori veya ürün kimliği.",
+    };
+  }
+
   const parsed = updateProductSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -124,20 +159,20 @@ export async function updateProductAction(
   try {
     const { product, restaurantSlug } =
       await container.productService.updateProduct(
-        restaurantId,
-        menuId,
-        categoryId,
-        productId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedIds.data.categoryId,
+        parsedIds.data.productId,
         session.user.id,
         parsed.data,
       );
 
     revalidateProductPaths(
-      restaurantId,
-      menuId,
-      categoryId,
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      parsedIds.data.categoryId,
       restaurantSlug,
-      productId,
+      parsedIds.data.productId,
     );
 
     return {
@@ -161,6 +196,21 @@ export async function toggleProductActiveAction(
 ): Promise<ActionResult<Product>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+      productId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId, productId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü, kategori veya ürün kimliği.",
+    };
+  }
+
   const parsed = toggleProductActiveSchema.safeParse({ isActive });
   if (!parsed.success) {
     return {
@@ -172,20 +222,20 @@ export async function toggleProductActiveAction(
   try {
     const { product, restaurantSlug } =
       await container.productService.toggleProductActive(
-        restaurantId,
-        menuId,
-        categoryId,
-        productId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedIds.data.categoryId,
+        parsedIds.data.productId,
         session.user.id,
         parsed.data.isActive,
       );
 
     revalidateProductPaths(
-      restaurantId,
-      menuId,
-      categoryId,
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      parsedIds.data.categoryId,
       restaurantSlug,
-      productId,
+      parsedIds.data.productId,
     );
 
     return {
@@ -209,6 +259,21 @@ export async function toggleProductSoldOutAction(
 ): Promise<ActionResult<Product>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+      productId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId, productId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü, kategori veya ürün kimliği.",
+    };
+  }
+
   const parsed = toggleProductSoldOutSchema.safeParse({ isSoldOut });
   if (!parsed.success) {
     return {
@@ -220,20 +285,20 @@ export async function toggleProductSoldOutAction(
   try {
     const { product, restaurantSlug } =
       await container.productService.toggleProductSoldOut(
-        restaurantId,
-        menuId,
-        categoryId,
-        productId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedIds.data.categoryId,
+        parsedIds.data.productId,
         session.user.id,
         parsed.data.isSoldOut,
       );
 
     revalidateProductPaths(
-      restaurantId,
-      menuId,
-      categoryId,
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      parsedIds.data.categoryId,
       restaurantSlug,
-      productId,
+      parsedIds.data.productId,
     );
 
     return {
@@ -256,6 +321,20 @@ export async function reorderProductAction(
 ): Promise<ActionResult<{ id: string; sortOrder: string }>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü veya kategori kimliği.",
+    };
+  }
+
   const parsed = reorderProductSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -265,24 +344,37 @@ export async function reorderProductAction(
     };
   }
 
+  const parsedItemId = entityIdSchema.safeParse(parsed.data.itemId);
+  if (!parsedItemId.success) {
+    return {
+      success: false,
+      error: "Geçersiz ürün kimliği.",
+    };
+  }
+
   try {
     const { sortOrder, restaurantSlug } =
       await container.productService.reorderProduct(
-        restaurantId,
-        menuId,
-        categoryId,
-        parsed.data.itemId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedIds.data.categoryId,
+        parsedItemId.data,
         session.user.id,
         parsed.data.prevSortOrder,
         parsed.data.nextSortOrder,
       );
 
-    revalidateProductPaths(restaurantId, menuId, categoryId, restaurantSlug);
+    revalidateProductPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      parsedIds.data.categoryId,
+      restaurantSlug,
+    );
 
     return {
       success: true,
       data: {
-        id: parsed.data.itemId,
+        id: parsedItemId.data,
         sortOrder,
       },
     };
@@ -302,16 +394,36 @@ export async function deleteProductAction(
 ): Promise<ActionResult<void>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+      productId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId, productId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü, kategori veya ürün kimliği.",
+    };
+  }
+
   try {
     const { restaurantSlug } = await container.productService.deleteProduct(
-      restaurantId,
-      menuId,
-      categoryId,
-      productId,
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      parsedIds.data.categoryId,
+      parsedIds.data.productId,
       session.user.id,
     );
 
-    revalidateProductPaths(restaurantId, menuId, categoryId, restaurantSlug);
+    revalidateProductPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      parsedIds.data.categoryId,
+      restaurantSlug,
+    );
 
     return {
       success: true,

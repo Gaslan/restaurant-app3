@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Tüm veritabanı işlemleri yalnızca sunucu tarafında firebase-admin SDK ile yürütülür.
+    // İstemci SDK üzerinden doğrudan Firestore okuma ve yazma erişimi tamamen engellenir.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -68,7 +68,9 @@ export function PublicLocationMapInner({
       title: restaurantName,
     }).addTo(map);
 
-    marker.bindTooltip(restaurantName, {
+    const tooltipElement = document.createElement("span");
+    tooltipElement.textContent = restaurantName;
+    marker.bindTooltip(tooltipElement, {
       direction: "top",
       offset: [0, -38],
     });

@@ -11,6 +11,7 @@ import {
   type ReorderInput,
   type UpdateMenuFormInput,
 } from "@/application/validators/menu.schema";
+import { entityIdSchema } from "@/application/validators/restaurant.schema";
 import type { Menu } from "@/core/domain";
 import { DomainError, ValidationError } from "@/core/errors/domain-errors";
 import { requireSession } from "@/infrastructure/auth/session";
@@ -61,6 +62,14 @@ export async function createMenuAction(
 ): Promise<ActionResult<Menu>> {
   const session = await requireSession();
 
+  const parsedRestaurantId = entityIdSchema.safeParse(restaurantId);
+  if (!parsedRestaurantId.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran kimliği.",
+    };
+  }
+
   const parsed = createMenuSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -72,12 +81,12 @@ export async function createMenuAction(
 
   try {
     const { menu, restaurantSlug } = await container.menuService.createMenu(
-      restaurantId,
+      parsedRestaurantId.data,
       session.user.id,
       parsed.data,
     );
 
-    revalidateMenuPaths(restaurantId, restaurantSlug, menu.id);
+    revalidateMenuPaths(parsedRestaurantId.data, restaurantSlug, menu.id);
 
     return {
       success: true,
@@ -98,6 +107,16 @@ export async function updateMenuAction(
 ): Promise<ActionResult<Menu>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({ restaurantId: entityIdSchema, menuId: entityIdSchema })
+    .safeParse({ restaurantId, menuId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran veya menü kimliği.",
+    };
+  }
+
   const parsed = updateMenuSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -109,13 +128,17 @@ export async function updateMenuAction(
 
   try {
     const { menu, restaurantSlug } = await container.menuService.updateMenu(
-      restaurantId,
-      menuId,
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
       session.user.id,
       parsed.data,
     );
 
-    revalidateMenuPaths(restaurantId, restaurantSlug, menuId);
+    revalidateMenuPaths(
+      parsedIds.data.restaurantId,
+      restaurantSlug,
+      parsedIds.data.menuId,
+    );
 
     return {
       success: true,
@@ -136,6 +159,16 @@ export async function toggleMenuActiveAction(
 ): Promise<ActionResult<Menu>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({ restaurantId: entityIdSchema, menuId: entityIdSchema })
+    .safeParse({ restaurantId, menuId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran veya menü kimliği.",
+    };
+  }
+
   const parsed = toggleMenuActiveSchema.safeParse({ isActive });
   if (!parsed.success) {
     return {
@@ -147,13 +180,17 @@ export async function toggleMenuActiveAction(
   try {
     const { menu, restaurantSlug } =
       await container.menuService.toggleMenuActive(
-        restaurantId,
-        menuId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
         session.user.id,
         parsed.data.isActive,
       );
 
-    revalidateMenuPaths(restaurantId, restaurantSlug, menuId);
+    revalidateMenuPaths(
+      parsedIds.data.restaurantId,
+      restaurantSlug,
+      parsedIds.data.menuId,
+    );
 
     return {
       success: true,
@@ -173,6 +210,14 @@ export async function reorderMenuAction(
 ): Promise<ActionResult<{ id: string; sortOrder: string }>> {
   const session = await requireSession();
 
+  const parsedRestaurantId = entityIdSchema.safeParse(restaurantId);
+  if (!parsedRestaurantId.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran kimliği.",
+    };
+  }
+
   const parsed = reorderSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -182,22 +227,30 @@ export async function reorderMenuAction(
     };
   }
 
+  const parsedItemId = entityIdSchema.safeParse(parsed.data.itemId);
+  if (!parsedItemId.success) {
+    return {
+      success: false,
+      error: "Geçersiz menü kimliği.",
+    };
+  }
+
   try {
     const { sortOrder, restaurantSlug } =
       await container.menuService.reorderMenu(
-        restaurantId,
-        parsed.data.itemId,
+        parsedRestaurantId.data,
+        parsedItemId.data,
         session.user.id,
         parsed.data.prevSortOrder,
         parsed.data.nextSortOrder,
       );
 
-    revalidateMenuPaths(restaurantId, restaurantSlug);
+    revalidateMenuPaths(parsedRestaurantId.data, restaurantSlug);
 
     return {
       success: true,
       data: {
-        id: parsed.data.itemId,
+        id: parsedItemId.data,
         sortOrder,
       },
     };
@@ -215,14 +268,28 @@ export async function deleteMenuAction(
 ): Promise<ActionResult<void>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({ restaurantId: entityIdSchema, menuId: entityIdSchema })
+    .safeParse({ restaurantId, menuId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran veya menü kimliği.",
+    };
+  }
+
   try {
     const { restaurantSlug } = await container.menuService.deleteMenu(
-      restaurantId,
-      menuId,
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
       session.user.id,
     );
 
-    revalidateMenuPaths(restaurantId, restaurantSlug, menuId);
+    revalidateMenuPaths(
+      parsedIds.data.restaurantId,
+      restaurantSlug,
+      parsedIds.data.menuId,
+    );
 
     return {
       success: true,

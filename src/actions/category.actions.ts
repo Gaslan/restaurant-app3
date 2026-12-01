@@ -11,6 +11,7 @@ import {
   type ReorderCategoryInput,
   type UpdateCategoryFormInput,
 } from "@/application/validators/category.schema";
+import { entityIdSchema } from "@/application/validators/restaurant.schema";
 import type { Category } from "@/core/domain";
 import { DomainError, ValidationError } from "@/core/errors/domain-errors";
 import { requireSession } from "@/infrastructure/auth/session";
@@ -22,9 +23,15 @@ function revalidateCategoryPaths(
   restaurantId: string,
   menuId: string,
   restaurantSlug: string,
+  categoryId?: string,
 ): void {
   revalidatePath(`/dashboard/${restaurantId}/menus/${menuId}`);
   revalidatePath(`/dashboard/${restaurantId}/menus`);
+  if (categoryId) {
+    revalidatePath(
+      `/dashboard/${restaurantId}/menus/${menuId}/categories/${categoryId}`,
+    );
+  }
   revalidatePath(`/qr/${restaurantSlug}`, "layout");
   updateTag(getPublicQrCacheTag(restaurantSlug));
 }
@@ -59,6 +66,16 @@ export async function createCategoryAction(
 ): Promise<ActionResult<Category>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({ restaurantId: entityIdSchema, menuId: entityIdSchema })
+    .safeParse({ restaurantId, menuId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran veya menü kimliği.",
+    };
+  }
+
   const parsed = createCategorySchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -71,13 +88,18 @@ export async function createCategoryAction(
   try {
     const { category, restaurantSlug } =
       await container.categoryService.createCategory(
-        restaurantId,
-        menuId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
         session.user.id,
         parsed.data,
       );
 
-    revalidateCategoryPaths(restaurantId, menuId, restaurantSlug);
+    revalidateCategoryPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      restaurantSlug,
+      category.id,
+    );
 
     return {
       success: true,
@@ -99,6 +121,20 @@ export async function updateCategoryAction(
 ): Promise<ActionResult<Category>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü veya kategori kimliği.",
+    };
+  }
+
   const parsed = updateCategorySchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -111,14 +147,19 @@ export async function updateCategoryAction(
   try {
     const { category, restaurantSlug } =
       await container.categoryService.updateCategory(
-        restaurantId,
-        menuId,
-        categoryId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedIds.data.categoryId,
         session.user.id,
         parsed.data,
       );
 
-    revalidateCategoryPaths(restaurantId, menuId, restaurantSlug);
+    revalidateCategoryPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      restaurantSlug,
+      parsedIds.data.categoryId,
+    );
 
     return {
       success: true,
@@ -140,6 +181,20 @@ export async function toggleCategoryActiveAction(
 ): Promise<ActionResult<Category>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü veya kategori kimliği.",
+    };
+  }
+
   const parsed = toggleCategoryActiveSchema.safeParse({ isActive });
   if (!parsed.success) {
     return {
@@ -151,14 +206,19 @@ export async function toggleCategoryActiveAction(
   try {
     const { category, restaurantSlug } =
       await container.categoryService.toggleCategoryActive(
-        restaurantId,
-        menuId,
-        categoryId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedIds.data.categoryId,
         session.user.id,
         parsed.data.isActive,
       );
 
-    revalidateCategoryPaths(restaurantId, menuId, restaurantSlug);
+    revalidateCategoryPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      restaurantSlug,
+      parsedIds.data.categoryId,
+    );
 
     return {
       success: true,
@@ -179,6 +239,16 @@ export async function reorderCategoryAction(
 ): Promise<ActionResult<{ id: string; sortOrder: string }>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({ restaurantId: entityIdSchema, menuId: entityIdSchema })
+    .safeParse({ restaurantId, menuId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran veya menü kimliği.",
+    };
+  }
+
   const parsed = reorderCategorySchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -188,23 +258,35 @@ export async function reorderCategoryAction(
     };
   }
 
+  const parsedItemId = entityIdSchema.safeParse(parsed.data.itemId);
+  if (!parsedItemId.success) {
+    return {
+      success: false,
+      error: "Geçersiz kategori kimliği.",
+    };
+  }
+
   try {
     const { sortOrder, restaurantSlug } =
       await container.categoryService.reorderCategory(
-        restaurantId,
-        menuId,
-        parsed.data.itemId,
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedItemId.data,
         session.user.id,
         parsed.data.prevSortOrder,
         parsed.data.nextSortOrder,
       );
 
-    revalidateCategoryPaths(restaurantId, menuId, restaurantSlug);
+    revalidateCategoryPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      restaurantSlug,
+    );
 
     return {
       success: true,
       data: {
-        id: parsed.data.itemId,
+        id: parsedItemId.data,
         sortOrder,
       },
     };
@@ -223,15 +305,34 @@ export async function deleteCategoryAction(
 ): Promise<ActionResult<void>> {
   const session = await requireSession();
 
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü veya kategori kimliği.",
+    };
+  }
+
   try {
     const { restaurantSlug } = await container.categoryService.deleteCategory(
-      restaurantId,
-      menuId,
-      categoryId,
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      parsedIds.data.categoryId,
       session.user.id,
     );
 
-    revalidateCategoryPaths(restaurantId, menuId, restaurantSlug);
+    revalidateCategoryPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      restaurantSlug,
+      parsedIds.data.categoryId,
+    );
 
     return {
       success: true,

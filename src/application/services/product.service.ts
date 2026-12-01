@@ -29,6 +29,10 @@ import {
   type CreateProductFormInput,
   type UpdateProductFormInput,
 } from "../validators/product.schema";
+import {
+  assertImageAssetBelongsToRestaurant,
+  isOwnedCloudinaryPublicId,
+} from "../validators/restaurant.schema";
 
 function roundPrice(value: number): number {
   return Math.round(value * 100) / 100;
@@ -253,6 +257,12 @@ export class ProductService {
       userId,
     );
 
+    assertImageAssetBelongsToRestaurant(
+      parsed.data.image,
+      restaurantId,
+      "products",
+    );
+
     const existing = await this.productRepository.findByCategory(categoryId);
     const lastOrder = existing.at(-1)?.sortOrder ?? null;
     const sortOrder = generateKeyBetween(lastOrder, null);
@@ -314,6 +324,12 @@ export class ProductService {
         userId,
       );
 
+    assertImageAssetBelongsToRestaurant(
+      parsed.data.image,
+      restaurantId,
+      "products",
+    );
+
     const variations = normalizeVariations(parsed.data.variations);
     const optionGroups = normalizeOptionGroups(parsed.data.optionGroups);
     const synchronizedPrice = resolveSynchronizedPrice(
@@ -337,7 +353,8 @@ export class ProductService {
 
     if (
       existing.image?.publicId &&
-      existing.image.publicId !== updated.image?.publicId
+      existing.image.publicId !== updated.image?.publicId &&
+      isOwnedCloudinaryPublicId(existing.image.publicId, restaurantId)
     ) {
       try {
         await this.storageService.deleteImage(existing.image.publicId);
@@ -491,7 +508,10 @@ export class ProductService {
       userId,
     );
 
-    if (product.image?.publicId) {
+    if (
+      product.image?.publicId &&
+      isOwnedCloudinaryPublicId(product.image.publicId, restaurantId)
+    ) {
       try {
         await this.storageService.deleteImage(product.image.publicId);
       } catch (cleanupError) {

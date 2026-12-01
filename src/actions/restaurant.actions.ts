@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import {
   createInitialRestaurantSchema,
+  entityIdSchema,
   updateRestaurantBrandingSchema,
   updateRestaurantContactsSchema,
   updateRestaurantGeneralAndBrandingSchema,
@@ -205,16 +206,33 @@ export async function createInitialRestaurantAction(
   return createRestaurantAction(input);
 }
 
+const checkSlugAvailabilityInputSchema = z.object({
+  slug: z.string().max(120, "Adres en fazla 120 karakter olabilir."),
+  excludeRestaurantId: entityIdSchema.optional(),
+});
+
 export async function checkSlugAvailabilityAction(
   slug: string,
   excludeRestaurantId?: string,
 ): Promise<ActionResult<SlugAvailabilityResult>> {
-  await requireSession();
+  const session = await requireSession();
+
+  const parsed = checkSlugAvailabilityInputSchema.safeParse({
+    slug,
+    excludeRestaurantId,
+  });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Geçersiz adres kontrol isteği.",
+    };
+  }
 
   try {
     const result = await container.restaurantService.checkSlugAvailability(
-      slug,
-      excludeRestaurantId,
+      parsed.data.slug,
+      session.user.id,
+      parsed.data.excludeRestaurantId,
     );
     return {
       success: true,
@@ -234,6 +252,14 @@ export async function updateRestaurantSettingsAction(
 ): Promise<ActionResult<Restaurant>> {
   const session = await requireSession();
 
+  const parsedRestaurantId = entityIdSchema.safeParse(restaurantId);
+  if (!parsedRestaurantId.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran kimliği.",
+    };
+  }
+
   const validated = validateSettingsPayload(payload);
   if (!validated.success) {
     return validated;
@@ -242,13 +268,13 @@ export async function updateRestaurantSettingsAction(
   try {
     const { restaurant, previousSlug } =
       await container.restaurantService.updateRestaurant(
-        restaurantId,
+        parsedRestaurantId.data,
         session.user.id,
         validated.data,
       );
 
     revalidatePath("/dashboard", "layout");
-    revalidatePath(`/dashboard/${restaurantId}`, "layout");
+    revalidatePath(`/dashboard/${parsedRestaurantId.data}`, "layout");
     revalidatePath(`/qr/${restaurant.slug}`, "layout");
     updateTag(getPublicQrCacheTag(restaurant.slug));
     if (previousSlug) {
@@ -295,7 +321,7 @@ export async function updateRestaurantSettingsAction(
 }
 
 const deleteRestaurantInputSchema = z.object({
-  restaurantId: z.string().trim().min(1, "Restoran kimliği geçersiz."),
+  restaurantId: entityIdSchema,
   confirmationSlug: z
     .string()
     .trim()

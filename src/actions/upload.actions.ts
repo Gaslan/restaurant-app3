@@ -1,18 +1,23 @@
 "use server";
 
+import { z } from "zod";
+import {
+  CLOUDINARY_IMAGE_FOLDERS,
+  entityIdSchema,
+  type CloudinaryImageFolder,
+} from "@/application/validators/restaurant.schema";
 import type { ImageAsset } from "@/core/domain";
 import { DomainError } from "@/core/errors/domain-errors";
 import { requireSession } from "@/infrastructure/auth/session";
 import { container } from "@/infrastructure/container";
 import type { ActionResult } from "./types";
 
-export type UploadImageFolder = "logos" | "categories" | "products";
+export type UploadImageFolder = CloudinaryImageFolder;
 
-const ALLOWED_FOLDERS: ReadonlySet<string> = new Set([
-  "logos",
-  "categories",
-  "products",
-]);
+const uploadInputSchema = z.object({
+  restaurantId: entityIdSchema,
+  folder: z.enum(CLOUDINARY_IMAGE_FOLDERS),
+});
 
 const ALLOWED_IMAGE_MIME_TYPES: ReadonlySet<string> = new Set([
   "image/jpeg",
@@ -22,6 +27,38 @@ const ALLOWED_IMAGE_MIME_TYPES: ReadonlySet<string> = new Set([
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 
+function hasValidImageSignature(buffer: Buffer, mimeType: string): boolean {
+  switch (mimeType) {
+    case "image/jpeg":
+      return (
+        buffer.length >= 3 &&
+        buffer[0] === 0xff &&
+        buffer[1] === 0xd8 &&
+        buffer[2] === 0xff
+      );
+    case "image/png":
+      return (
+        buffer.length >= 8 &&
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4e &&
+        buffer[3] === 0x47 &&
+        buffer[4] === 0x0d &&
+        buffer[5] === 0x0a &&
+        buffer[6] === 0x1a &&
+        buffer[7] === 0x0a
+      );
+    case "image/webp":
+      return (
+        buffer.length >= 12 &&
+        buffer.toString("ascii", 0, 4) === "RIFF" &&
+        buffer.toString("ascii", 8, 12) === "WEBP"
+      );
+    default:
+      return false;
+  }
+}
+
 export async function uploadRestaurantImageAction(
   restaurantId: string,
   folder: UploadImageFolder,
@@ -29,16 +66,20 @@ export async function uploadRestaurantImageAction(
 ): Promise<ActionResult<ImageAsset>> {
   const session = await requireSession();
 
-  if (!ALLOWED_FOLDERS.has(folder)) {
+  const parsedInput = uploadInputSchema.safeParse({ restaurantId, folder });
+  if (!parsedInput.success) {
     return {
       success: false,
-      error: "Geçersiz yükleme klasörü.",
+      error: "Geçersiz restoran kimliği veya yükleme klasörü.",
     };
   }
 
+  const { restaurantId: validRestaurantId, folder: validFolder } =
+    parsedInput.data;
+
   try {
     await container.restaurantService.getOwnedRestaurant(
-      restaurantId,
+      validRestaurantId,
       session.user.id,
     );
   } catch (error) {
@@ -79,9 +120,18 @@ export async function uploadRestaurantImageAction(
   try {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    if (!hasValidImageSignature(buffer, file.type)) {
+      return {
+        success: false,
+        error:
+          "Dosya içeriği seçilen görsel formatıyla (JPG, PNG veya WebP) eşleşmiyor.",
+      };
+    }
+
     const asset = await container.storageService.uploadImage(
       buffer,
-      `restaurants/${restaurantId}/${folder}`,
+      `restaurants/${validRestaurantId}/${validFolder}`,
     );
 
     return {

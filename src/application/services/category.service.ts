@@ -21,6 +21,10 @@ import {
   type CreateCategoryFormInput,
   type UpdateCategoryFormInput,
 } from "../validators/category.schema";
+import {
+  assertImageAssetBelongsToRestaurant,
+  isOwnedCloudinaryPublicId,
+} from "../validators/restaurant.schema";
 
 export class CategoryService {
   constructor(
@@ -141,6 +145,11 @@ export class CategoryService {
       menuId,
       userId,
     );
+    assertImageAssetBelongsToRestaurant(
+      parsed.data.image,
+      restaurantId,
+      "categories",
+    );
     const existing = await this.categoryRepository.findByMenu(menuId);
     const lastOrder = existing.at(-1)?.sortOrder ?? null;
     const sortOrder = generateKeyBetween(lastOrder, null);
@@ -185,6 +194,12 @@ export class CategoryService {
         userId,
       );
 
+    assertImageAssetBelongsToRestaurant(
+      parsed.data.image,
+      restaurantId,
+      "categories",
+    );
+
     const updated = await this.categoryRepository.update(categoryId, userId, {
       name: parsed.data.name,
       description: parsed.data.description,
@@ -194,7 +209,8 @@ export class CategoryService {
 
     if (
       existing.image?.publicId &&
-      existing.image.publicId !== updated.image?.publicId
+      existing.image.publicId !== updated.image?.publicId &&
+      isOwnedCloudinaryPublicId(existing.image.publicId, restaurantId)
     ) {
       try {
         await this.storageService.deleteImage(existing.image.publicId);
@@ -315,7 +331,11 @@ export class CategoryService {
         [
           category.image?.publicId,
           ...products.map((product) => product.image?.publicId),
-        ].filter((id): id is string => Boolean(id)),
+        ].filter(
+          (id): id is string =>
+            Boolean(id) &&
+            isOwnedCloudinaryPublicId(id as string, restaurant.id),
+        ),
       ),
     );
 

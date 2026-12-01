@@ -387,7 +387,8 @@ export const tr = {
     freePrice: "Ücretsiz",
     unavailableOption: "Mevcut değil",
     soldOutNotice: "Bu ürün şu anda tükendi.",
-    notFoundTitle: "Dijital Menü Bulunamadı",
+    loadingMenu: "Menü Yükleniyor...",
+    notFoundTitle: "Restoran veya Menü Bulunamadı",
     notFoundDescription:
       "Aradığınız restoran veya menü şu anda yayında değil ya da bağlantı geçersiz olabilir.",
     poweredBy: "MenüPanel ile oluşturuldu",
@@ -492,6 +493,22 @@ export const tr = {
       confirmButton: "Evet, Kalıcı Olarak Sil",
       deleteSuccess: "Restoran ve bağlı tüm veriler kalıcı olarak silindi.",
     },
+  },
+  systemPages: {
+    notFoundCode: "404",
+    notFoundTitle: "Sayfa Bulunamadı",
+    notFoundDescription:
+      "Aradığınız sayfa taşınmış, silinmiş veya hiç var olmamış olabilir.",
+    goHome: "Ana Sayfaya Dön",
+    goDashboard: "Yönetim Paneline Git",
+    errorTitle: "Beklenmeyen Bir Hata Oluştu",
+    errorDescription:
+      "İşleminiz sırasında geçici bir sorun yaşandı. Lütfen tekrar deneyin veya ana sayfaya dönün.",
+    dashboardErrorTitle: "Panel Verileri Yüklenemedi",
+    dashboardErrorDescription:
+      "Restoran verileri alınırken beklenmeyen bir sorun oluştu. Sayfayı yeniden deneyebilir veya yönetim paneline dönebilirsiniz.",
+    errorDigestLabel: "Hata Kodu",
+    backToDashboard: "Panele Dön",
   },
 } as const;
 

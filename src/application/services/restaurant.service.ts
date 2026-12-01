@@ -22,7 +22,9 @@ import type {
 } from "@/core/repositories";
 import type { IStorageService } from "@/core/services/storage.service";
 import {
+  assertImageAssetBelongsToRestaurant,
   createInitialRestaurantSchema,
+  isOwnedCloudinaryPublicId,
   restaurantSlugSchema,
   updateRestaurantBrandingSchema,
   updateRestaurantContactsSchema,
@@ -212,6 +214,7 @@ export class RestaurantService {
 
   async checkSlugAvailability(
     slug: string,
+    userId: string,
     excludeRestaurantId?: string,
   ): Promise<SlugAvailabilityResult> {
     const parsed = restaurantSlugSchema.safeParse(slug);
@@ -224,9 +227,18 @@ export class RestaurantService {
       };
     }
 
+    let safeExcludeId: string | undefined;
+    if (excludeRestaurantId) {
+      const excluded =
+        await this.restaurantRepository.findById(excludeRestaurantId);
+      if (excluded && excluded.ownerId === userId) {
+        safeExcludeId = excludeRestaurantId;
+      }
+    }
+
     const available = await this.restaurantRepository.isSlugAvailable(
       parsed.data,
-      excludeRestaurantId,
+      safeExcludeId,
     );
 
     return {
@@ -280,6 +292,15 @@ export class RestaurantService {
     const existing = await this.getOwnedRestaurant(restaurantId, userId);
     const repoInput = buildRestaurantUpdateInput(payload);
 
+    assertImageAssetBelongsToRestaurant(repoInput.logo, restaurantId, "logos");
+    if (repoInput.coverImage !== undefined) {
+      assertImageAssetBelongsToRestaurant(
+        repoInput.coverImage,
+        restaurantId,
+        "logos",
+      );
+    }
+
     const updated = await this.restaurantRepository.update(
       restaurantId,
       userId,
@@ -289,7 +310,8 @@ export class RestaurantService {
     if (
       repoInput.logo !== undefined &&
       existing.logo?.publicId &&
-      existing.logo.publicId !== updated.logo?.publicId
+      existing.logo.publicId !== updated.logo?.publicId &&
+      isOwnedCloudinaryPublicId(existing.logo.publicId, restaurantId)
     ) {
       try {
         await this.storageService.deleteImage(existing.logo.publicId);
@@ -337,7 +359,10 @@ export class RestaurantService {
           restaurant.coverImage?.publicId,
           ...categories.map((category) => category.image?.publicId),
           ...products.map((product) => product.image?.publicId),
-        ].filter((id): id is string => Boolean(id)),
+        ].filter(
+          (id): id is string =>
+            Boolean(id) && isOwnedCloudinaryPublicId(id as string, restaurant.id),
+        ),
       ),
     );
 
