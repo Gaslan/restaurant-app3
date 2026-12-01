@@ -1,0 +1,111 @@
+import type { CSSProperties, ReactNode } from "react";
+import {
+  DEFAULT_RESTAURANT_BRANDING,
+  type RestaurantBranding,
+} from "@/core/domain";
+import { cn } from "@/lib/utils";
+
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+export function sanitizeHexColor(
+  value: string | undefined,
+  fallback: string,
+): string {
+  if (typeof value === "string" && HEX_COLOR_PATTERN.test(value.trim())) {
+    return value.trim().toLowerCase();
+  }
+  return fallback;
+}
+
+function toLinearChannel(channel255: number): number {
+  const sRgb = channel255 / 255;
+  return sRgb <= 0.03928 ? sRgb / 12.92 : ((sRgb + 0.055) / 1.055) ** 2.4;
+}
+
+export function getRelativeLuminance(hex: string): number {
+  const safeHex = sanitizeHexColor(hex, "#ffffff");
+  const r = Number.parseInt(safeHex.slice(1, 3), 16);
+  const g = Number.parseInt(safeHex.slice(3, 5), 16);
+  const b = Number.parseInt(safeHex.slice(5, 7), 16);
+
+  return (
+    0.2126 * toLinearChannel(r) +
+    0.7152 * toLinearChannel(g) +
+    0.0722 * toLinearChannel(b)
+  );
+}
+
+export function getContrastTextColor(hex: string): "#18181b" | "#ffffff" {
+  return getRelativeLuminance(hex) > 0.36 ? "#18181b" : "#ffffff";
+}
+
+export function getRestaurantInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "R";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0] ?? ""}${words[1][0] ?? ""}`.toUpperCase();
+}
+
+export function buildBrandCssVariables(
+  branding: RestaurantBranding,
+): CSSProperties {
+  const primary = sanitizeHexColor(
+    branding.primaryColor,
+    DEFAULT_RESTAURANT_BRANDING.primaryColor,
+  );
+  const accent = sanitizeHexColor(
+    branding.accentColor,
+    DEFAULT_RESTAURANT_BRANDING.accentColor,
+  );
+  const background = sanitizeHexColor(
+    branding.backgroundColor,
+    DEFAULT_RESTAURANT_BRANDING.backgroundColor,
+  );
+
+  const isDarkBg = getRelativeLuminance(background) < 0.36;
+
+  return {
+    "--brand-primary": primary,
+    "--brand-accent": accent,
+    "--brand-bg": background,
+    "--brand-on-primary": getContrastTextColor(primary),
+    "--brand-on-accent": getContrastTextColor(accent),
+    "--brand-fg": isDarkBg ? "#fafafa" : "#18181b",
+    "--brand-muted-fg": isDarkBg ? "#a1a1aa" : "#52525b",
+    "--brand-surface": isDarkBg
+      ? "rgba(255, 255, 255, 0.06)"
+      : "rgba(255, 255, 255, 0.94)",
+    "--brand-surface-subtle": isDarkBg
+      ? "rgba(255, 255, 255, 0.04)"
+      : "rgba(24, 24, 27, 0.035)",
+    "--brand-border": isDarkBg
+      ? "rgba(255, 255, 255, 0.14)"
+      : "rgba(24, 24, 27, 0.1)",
+  } as CSSProperties;
+}
+
+interface QrBrandProviderProps {
+  branding: RestaurantBranding;
+  className?: string;
+  children: ReactNode;
+}
+
+export function QrBrandProvider({
+  branding,
+  className,
+  children,
+}: QrBrandProviderProps) {
+  const style = buildBrandCssVariables(branding);
+
+  return (
+    <div
+      style={style}
+      className={cn(
+        "min-h-dvh bg-[var(--brand-bg)] text-[var(--brand-fg)] antialiased selection:bg-[var(--brand-accent)] selection:text-[var(--brand-on-accent)]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}

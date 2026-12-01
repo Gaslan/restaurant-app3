@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import {
   createMenuSchema,
@@ -15,6 +15,7 @@ import type { Menu } from "@/core/domain";
 import { DomainError, ValidationError } from "@/core/errors/domain-errors";
 import { requireSession } from "@/infrastructure/auth/session";
 import { container } from "@/infrastructure/container";
+import { getPublicQrCacheTag } from "@/lib/cache/public-qr-tags";
 import type { ActionResult } from "./types";
 
 function revalidateMenuPaths(
@@ -28,6 +29,7 @@ function revalidateMenuPaths(
     revalidatePath(`/dashboard/${restaurantId}/menus/${menuId}`);
   }
   revalidatePath(`/qr/${restaurantSlug}`, "layout");
+  updateTag(getPublicQrCacheTag(restaurantSlug));
 }
 
 function handleActionError<T>(

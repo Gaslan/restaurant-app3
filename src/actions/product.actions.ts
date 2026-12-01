@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import {
   createProductSchema,
@@ -16,6 +16,7 @@ import type { Product } from "@/core/domain";
 import { DomainError, ValidationError } from "@/core/errors/domain-errors";
 import { requireSession } from "@/infrastructure/auth/session";
 import { container } from "@/infrastructure/container";
+import { getPublicQrCacheTag } from "@/lib/cache/public-qr-tags";
 import type { ActionResult } from "./types";
 
 function revalidateProductPaths(
@@ -35,6 +36,7 @@ function revalidateProductPaths(
     );
   }
   revalidatePath(`/qr/${restaurantSlug}`, "layout");
+  updateTag(getPublicQrCacheTag(restaurantSlug));
 }
 
 function handleActionError<T>(

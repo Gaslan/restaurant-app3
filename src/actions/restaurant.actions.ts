@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import {
   createInitialRestaurantSchema,
@@ -23,6 +23,7 @@ import {
 } from "@/core/errors/domain-errors";
 import { requireSession } from "@/infrastructure/auth/session";
 import { container } from "@/infrastructure/container";
+import { getPublicQrCacheTag } from "@/lib/cache/public-qr-tags";
 import type { ActionResult } from "./types";
 
 function validateSettingsPayload(
@@ -151,6 +152,7 @@ export async function createInitialRestaurantAction(
     revalidatePath("/dashboard", "layout");
     revalidatePath("/onboarding");
     revalidatePath(`/qr/${restaurant.slug}`, "layout");
+    updateTag(getPublicQrCacheTag(restaurant.slug));
 
     return {
       success: true,
@@ -242,8 +244,10 @@ export async function updateRestaurantSettingsAction(
     revalidatePath("/dashboard", "layout");
     revalidatePath(`/dashboard/${restaurantId}`, "layout");
     revalidatePath(`/qr/${restaurant.slug}`, "layout");
+    updateTag(getPublicQrCacheTag(restaurant.slug));
     if (previousSlug) {
       revalidatePath(`/qr/${previousSlug}`, "layout");
+      updateTag(getPublicQrCacheTag(previousSlug));
     }
 
     return {

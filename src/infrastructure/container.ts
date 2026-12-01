@@ -1,6 +1,7 @@
 import { CategoryService } from "@/application/services/category.service";
 import { MenuService } from "@/application/services/menu.service";
 import { ProductService } from "@/application/services/product.service";
+import { PublicQrService } from "@/application/services/public-qr.service";
 import { RestaurantService } from "@/application/services/restaurant.service";
 import { SubscriptionService } from "@/application/services/subscription.service";
 import type {
@@ -30,6 +31,7 @@ interface InfrastructureInstances {
   menuService?: MenuService;
   categoryService?: CategoryService;
   productService?: ProductService;
+  publicQrService?: PublicQrService;
 }
 
 const instances: InfrastructureInstances = {};
@@ -136,6 +138,18 @@ export function getProductService(): ProductService {
   return instances.productService;
 }
 
+export function getPublicQrService(): PublicQrService {
+  if (!instances.publicQrService) {
+    instances.publicQrService = new PublicQrService(
+      getRestaurantRepository(),
+      getMenuRepository(),
+      getCategoryRepository(),
+      getProductRepository(),
+    );
+  }
+  return instances.publicQrService;
+}
+
 export const container = {
   get restaurantRepository(): IRestaurantRepository {
     return getRestaurantRepository();
@@ -169,5 +183,8 @@ export const container = {
   },
   get productService(): ProductService {
     return getProductService();
+  },
+  get publicQrService(): PublicQrService {
+    return getPublicQrService();
   },
 };
