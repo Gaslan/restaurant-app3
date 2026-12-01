@@ -96,7 +96,7 @@ async function DashboardOverviewContent({
         "Mevcut planınızı, restoran kotanızı ve abonelik durumunuzu inceleyin.",
       href: `${basePath}/subscription`,
       icon: CreditCard,
-      badgeLabel: tr.dashboard.comingSoonBadge,
+      badgeLabel: tr.dashboard.readyBadge,
     },
   ] as const;
 
@@ -141,7 +141,7 @@ async function DashboardOverviewContent({
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <code className="rounded-lg border bg-muted/50 px-3 py-2 font-mono text-sm font-medium text-foreground">
+            <code className="max-w-full overflow-x-auto rounded-lg border bg-muted/50 px-3 py-2 font-mono text-sm font-medium break-all text-foreground">
               {publicQrPath}
             </code>
             <div className="flex flex-wrap items-center gap-2">

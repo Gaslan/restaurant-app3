@@ -29,6 +29,7 @@ import type {
   DailyWorkingHoursInput,
   UpdateRestaurantWorkingHoursInput,
 } from "@/application/validators/restaurant.schema";
+import { DeleteRestaurantDangerZone } from "@/components/dashboard/delete-restaurant-danger-zone";
 import { ImageUploadField } from "@/components/dashboard/image-upload-field";
 import {
   LocationMapPicker,
@@ -356,7 +357,8 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
   const previewAccentText = getContrastTextColor(previewAccent);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <div className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
           <Card>
@@ -751,6 +753,13 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
         </Button>
       </div>
     </form>
+
+    <DeleteRestaurantDangerZone
+      restaurantId={restaurant.id}
+      restaurantName={restaurant.name}
+      restaurantSlug={restaurant.slug}
+    />
+  </div>
   );
 }
 
@@ -1435,7 +1444,7 @@ export function RestaurantSettingsTabs({
         }}
         className="space-y-6"
       >
-        <div className="overflow-x-auto pb-1">
+        <div className="max-w-full overflow-x-auto pb-1">
           <TabsList className="h-auto w-max min-w-full justify-start gap-1 p-1 sm:w-fit sm:min-w-0">
             <TabsTrigger value="general" className="gap-2 px-3 py-2">
               <Store className="size-4" />

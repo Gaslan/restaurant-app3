@@ -92,6 +92,9 @@ export function getRestaurantService(): RestaurantService {
   if (!instances.restaurantService) {
     instances.restaurantService = new RestaurantService(
       getRestaurantRepository(),
+      getMenuRepository(),
+      getCategoryRepository(),
+      getProductRepository(),
       getSubscriptionService(),
       getStorageService(),
     );

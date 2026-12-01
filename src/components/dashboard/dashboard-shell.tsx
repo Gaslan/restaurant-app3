@@ -3,10 +3,8 @@
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
-  Check,
-  ChevronsUpDown,
   CreditCard,
   LayoutDashboard,
   Menu,
@@ -16,6 +14,10 @@ import {
   X,
 } from "lucide-react";
 import { SignOutButton } from "@/components/dashboard/sign-out-button";
+import {
+  RestaurantLogoAvatar,
+  TenantSwitcher,
+} from "@/components/dashboard/tenant-switcher";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -23,16 +25,8 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import type { CurrencyCode } from "@/core/domain";
+import type { CurrencyCode, ImageAsset, Restaurant } from "@/core/domain";
 import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
 
@@ -48,12 +42,15 @@ export interface DashboardShellRestaurant {
   name: string;
   slug: string;
   currency?: CurrencyCode;
+  logo: ImageAsset | null;
+  branding?: Pick<Restaurant["branding"], "primaryColor">;
 }
 
 interface DashboardShellProps {
   user: DashboardShellUser;
   activeRestaurant: DashboardShellRestaurant;
   restaurants: DashboardShellRestaurant[];
+  canCreateMore: boolean;
   children: ReactNode;
 }
 
@@ -71,6 +68,7 @@ interface SidebarBodyProps {
   user: DashboardShellUser;
   activeRestaurant: DashboardShellRestaurant;
   restaurants: DashboardShellRestaurant[];
+  canCreateMore: boolean;
   pathname: string;
   onNavigate?: () => void;
 }
@@ -79,10 +77,10 @@ function SidebarBody({
   user,
   activeRestaurant,
   restaurants,
+  canCreateMore,
   pathname,
   onNavigate,
 }: SidebarBodyProps) {
-  const router = useRouter();
   const basePath = `/dashboard/${activeRestaurant.id}`;
 
   const navItems = [
@@ -131,58 +129,23 @@ function SidebarBody({
 
       <div className="px-3 pt-4 pb-2">
         {restaurants.length > 1 ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-foreground">
-                  {activeRestaurant.name}
-                </p>
-                <p className="truncate font-mono text-xs text-muted-foreground">
-                  /qr/{activeRestaurant.slug}
-                </p>
-              </div>
-              <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56">
-              <DropdownMenuLabel>
-                {tr.dashboard.switchRestaurant}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {restaurants.map((restaurant) => {
-                const isSelected = restaurant.id === activeRestaurant.id;
-                return (
-                  <DropdownMenuItem
-                    key={restaurant.id}
-                    onClick={() => {
-                      onNavigate?.();
-                      if (!isSelected) {
-                        router.push(`/dashboard/${restaurant.id}`);
-                      }
-                    }}
-                    className="flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{restaurant.name}</p>
-                      <p className="truncate font-mono text-xs text-muted-foreground">
-                        /qr/{restaurant.slug}
-                      </p>
-                    </div>
-                    {isSelected ? (
-                      <Check className="size-4 shrink-0 text-primary" />
-                    ) : null}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <TenantSwitcher
+            restaurants={restaurants}
+            activeRestaurantId={activeRestaurant.id}
+            canCreateMore={canCreateMore}
+            onNavigate={onNavigate}
+          />
         ) : (
-          <div className="rounded-lg border bg-muted/40 px-3 py-2">
-            <p className="truncate text-sm font-semibold text-foreground">
-              {activeRestaurant.name}
-            </p>
-            <p className="truncate font-mono text-xs text-muted-foreground">
-              /qr/{activeRestaurant.slug}
-            </p>
+          <div className="flex items-center gap-2.5 rounded-lg border bg-muted/40 px-2.5 py-2">
+            <RestaurantLogoAvatar restaurant={activeRestaurant} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {activeRestaurant.name}
+              </p>
+              <p className="truncate font-mono text-xs text-muted-foreground">
+                /qr/{activeRestaurant.slug}
+              </p>
+            </div>
           </div>
         )}
       </div>
@@ -257,24 +220,26 @@ export function DashboardShell({
   user,
   activeRestaurant,
   restaurants,
+  canCreateMore,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-dvh bg-muted/30">
+    <div className="flex min-h-dvh overflow-x-clip bg-muted/30">
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:bg-background">
         <SidebarBody
           user={user}
           activeRestaurant={activeRestaurant}
           restaurants={restaurants}
+          canCreateMore={canCreateMore}
           pathname={pathname}
         />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur lg:hidden">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
               type="button"
@@ -282,6 +247,7 @@ export function DashboardShell({
               size="icon"
               aria-label="Menüyü aç"
               onClick={() => setMobileMenuOpen(true)}
+              className="shrink-0"
             >
               <Menu className="size-4" />
             </Button>
@@ -295,7 +261,7 @@ export function DashboardShell({
             </div>
           </div>
 
-          <SignOutButton variant="ghost" size="sm" />
+          <SignOutButton variant="ghost" size="sm" className="shrink-0" />
         </header>
 
         <Drawer
@@ -322,6 +288,7 @@ export function DashboardShell({
                 user={user}
                 activeRestaurant={activeRestaurant}
                 restaurants={restaurants}
+                canCreateMore={canCreateMore}
                 pathname={pathname}
                 onNavigate={() => setMobileMenuOpen(false)}
               />
@@ -329,7 +296,7 @@ export function DashboardShell({
           </DrawerContent>
         </Drawer>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

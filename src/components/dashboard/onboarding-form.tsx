@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -13,8 +14,9 @@ import { toast } from "sonner";
 import {
   checkSlugAvailabilityAction,
   createInitialRestaurantAction,
+  createRestaurantAction,
 } from "@/actions/restaurant.actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -46,7 +48,16 @@ type SlugStatus =
   | { state: "available"; slug: string }
   | { state: "unavailable"; slug: string; reason: string };
 
-export function OnboardingForm() {
+interface OnboardingFormProps {
+  mode?: "onboarding" | "additional";
+  cancelHref?: string;
+}
+
+export function OnboardingForm({
+  mode = "onboarding",
+  cancelHref,
+}: OnboardingFormProps) {
+  const isAdditional = mode === "additional";
   const router = useRouter();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -148,7 +159,10 @@ export function OnboardingForm() {
     setFieldErrors({});
 
     try {
-      const result = await createInitialRestaurantAction({
+      const action = isAdditional
+        ? createRestaurantAction
+        : createInitialRestaurantAction;
+      const result = await action({
         name,
         slug,
         currency,
@@ -165,7 +179,11 @@ export function OnboardingForm() {
         return;
       }
 
-      toast.success(tr.onboarding.successMessage);
+      toast.success(
+        isAdditional
+          ? tr.newRestaurant.successMessage
+          : tr.onboarding.successMessage,
+      );
       router.push(`/dashboard/${result.data.id}`);
       router.refresh();
     } catch {
@@ -185,13 +203,17 @@ export function OnboardingForm() {
       <CardHeader className="space-y-1.5 border-b pb-5">
         <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
           <Sparkles className="size-3.5" />
-          <span>Hızlı Başlangıç</span>
+          <span>
+            {isAdditional ? tr.newRestaurant.badge : "Hızlı Başlangıç"}
+          </span>
         </div>
         <CardTitle className="text-xl font-semibold tracking-tight">
-          {tr.onboarding.title}
+          {isAdditional ? tr.newRestaurant.title : tr.onboarding.title}
         </CardTitle>
         <CardDescription className="text-sm leading-relaxed">
-          {tr.onboarding.description}
+          {isAdditional
+            ? tr.newRestaurant.description
+            : tr.onboarding.description}
         </CardDescription>
       </CardHeader>
 
@@ -251,10 +273,10 @@ export function OnboardingForm() {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
-              <div className="flex items-center gap-1.5 text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
                 <Globe className="size-3.5 shrink-0" />
                 <span>{tr.onboarding.slugPreviewLabel}:</span>
-                <code className="font-mono font-medium text-foreground">
+                <code className="font-mono font-medium break-all text-foreground">
                   /qr/{previewSlug}
                 </code>
               </div>
@@ -354,21 +376,39 @@ export function OnboardingForm() {
             ) : null}
           </div>
 
-          <Button
-            type="submit"
-            size="lg"
-            disabled={isSubmitting || slugStatus.state === "checking"}
-            className="h-11 w-full text-sm font-medium"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                <span>{tr.onboarding.submittingButton}</span>
-              </>
-            ) : (
-              <span>{tr.onboarding.submitButton}</span>
-            )}
-          </Button>
+          <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center">
+            {cancelHref ? (
+              <Link
+                href={cancelHref}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "lg",
+                  className: "h-11 sm:w-auto",
+                })}
+              >
+                {tr.common.cancel}
+              </Link>
+            ) : null}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSubmitting || slugStatus.state === "checking"}
+              className="h-11 w-full flex-1 text-sm font-medium"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  <span>{tr.onboarding.submittingButton}</span>
+                </>
+              ) : (
+                <span>
+                  {isAdditional
+                    ? tr.newRestaurant.submitButton
+                    : tr.onboarding.submitButton}
+                </span>
+              )}
+            </Button>
+          </div>
         </form>
       </CardContent>
     </Card>

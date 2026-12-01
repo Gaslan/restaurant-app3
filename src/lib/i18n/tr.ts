@@ -61,6 +61,77 @@ export const tr = {
     submittingButton: "Restoran Oluşturuluyor...",
     successMessage: "Restoranınız oluşturuldu! Yönetim paneline yönlendiriliyorsunuz.",
   },
+  newRestaurant: {
+    badge: "Yeni Şube / İşletme",
+    title: "Yeni Restoran Oluşturun",
+    description:
+      "Yeni restoranınız için temel bilgileri girin. Oluşturulduktan sonra bu restoranın yönetim paneline yönlendirilirsiniz.",
+    submitButton: "Restoranı Oluştur",
+    successMessage: "Yeni restoranınız oluşturuldu!",
+    quotaExceededTitle: "Restoran Oluşturma Limitinize Ulaştınız",
+    quotaExceededDescription:
+      "Mevcut abonelik planınızdaki tüm restoran haklarınızı kullandınız. Yeni bir restoran ekleyebilmek için planınızı yükseltebilir veya mevcut restoranlarınızdan birini yönetebilirsiniz.",
+    goToSubscription: "Abonelik ve Planları İncele",
+    backToDashboard: "Panele Dön",
+  },
+  subscription: {
+    title: "Abonelik ve Kota Yönetimi",
+    description:
+      "Mevcut planınızı, restoran kullanım kotanızı ve işletme kapasitenizi tek yerden takip edin.",
+    currentPlanTitle: "Mevcut Abonelik Planınız",
+    currentPlanBadge: "Aktif Plan",
+    quotaUsageLabel: "Restoran Kullanımı",
+    remainingQuotaLabel: "Kalan Restoran Hakkı",
+    ownedRestaurantsTitle: "Hesabınızdaki Restoranlar",
+    activeRestaurantTag: "Aktif",
+    addRestaurantCta: "Yeni Restoran Ekle",
+    comparisonTitle: "Plan Karşılaştırması",
+    comparisonDescription:
+      "İşletme sayınız büyüdükçe ihtiyacınıza uygun plana geçebilirsiniz.",
+    paymentPreparingNote:
+      "Ödeme altyapısı (iyzico / Stripe) entegrasyonu hazırlanmaktadır. Plan yükseltme işlemleri yakında doğrudan bu ekran üzerinden yapılabilecektir.",
+    planNames: {
+      free: "Ücretsiz Plan",
+      pro: "Pro Plan",
+      enterprise: "Kurumsal Plan",
+    },
+    statusLabels: {
+      active: "Aktif",
+      trialing: "Deneme Süreci",
+      past_due: "Ödeme Bekliyor",
+      canceled: "İptal Edildi",
+    },
+    planDescriptions: {
+      free: "Tek şubeli restoran ve kafeler için temel dijital QR menü paketi.",
+      pro: "Birden fazla şubeye sahip büyüyen restoranlar ve markalar için.",
+      enterprise: "Zincir restoranlar ve yüksek hacimli işletme grupları için.",
+    },
+    planFeatures: {
+      free: [
+        "1 Restoran",
+        "Sınırsız Menü, Kategori ve Ürün",
+        "Yüksek Çözünürlüklü PNG & SVG QR Kod",
+        "Marka Renkleri, Harita ve Çalışma Saatleri",
+      ],
+      pro: [
+        "5 Restorana Kadar Yönetim",
+        "Çoklu Restoran Geçiş Paneli",
+        "Sınırsız Menü, Kategori ve Ürün",
+        "Öncelikli E-posta & Destek",
+      ],
+      enterprise: [
+        "50 Restorana Kadar Yönetim",
+        "Çoklu Restoran Geçiş Paneli",
+        "Özel Kurulum & Hesap Desteği",
+        "Gelişmiş Marka ve Şube Operasyonu",
+      ],
+    },
+    ctaButtons: {
+      current: "Mevcut Planınız",
+      proUpcoming: "Yakında — Ödeme Altyapısı Hazırlanıyor",
+      enterpriseUpcoming: "Yakında — İletişime Geçin",
+    },
+  },
   dashboard: {
     title: "Yönetim Paneli",
     overview: "Genel Bakış",
@@ -71,6 +142,7 @@ export const tr = {
     subscription: "Abonelik",
     switchRestaurant: "Restoran Değiştir",
     newRestaurant: "Yeni Restoran Ekle",
+    upgradePlan: "Planı Yükselt",
     comingSoonBadge: "Yakında",
     qrLinkCardTitle: "Herkese Açık QR Menü Bağlantısı",
     qrLinkCardDescription: "Müşterileriniz menünüze doğrudan bu bağlantı üzerinden ulaşır.",
@@ -407,6 +479,19 @@ export const tr = {
       saveButton: "İletişim Bilgilerini Kaydet",
     },
     saveSuccess: "Ayarlar başarıyla kaydedildi.",
+    dangerZone: {
+      title: "Tehlikeli Alan",
+      description:
+        "Bu restoranı sildiğinizde tüm menüler, kategoriler, ürünler, yüklenmiş görseller ve QR menü adresi kalıcı olarak kaldırılır. Bu işlem geri alınamaz.",
+      deleteButton: "Restoranı Kalıcı Olarak Sil",
+      dialogTitle: "Restoranı Kalıcı Olarak Sil",
+      dialogDescription:
+        "restoranını kalıcı olarak silmek üzeresiniz. Tüm menüler, kategoriler, ürünler ve yüklenmiş görseller geri döndürülemez biçimde silinecektir.",
+      slugPromptLabel: "Onaylamak için restoran web adresini (slug) yazın:",
+      slugMismatch: "Girdiğiniz web adresi restoranın slug değeriyle eşleşmiyor.",
+      confirmButton: "Evet, Kalıcı Olarak Sil",
+      deleteSuccess: "Restoran ve bağlı tüm veriler kalıcı olarak silindi.",
+    },
   },
 } as const;
 

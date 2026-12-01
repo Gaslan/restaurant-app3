@@ -128,7 +128,7 @@ function validateSettingsPayload(
   }
 }
 
-export async function createInitialRestaurantAction(
+export async function createRestaurantAction(
   input: CreateInitialRestaurantFormInput,
 ): Promise<ActionResult<Restaurant>> {
   const session = await requireSession();
@@ -197,6 +197,12 @@ export async function createInitialRestaurantAction(
         "Restoran oluşturulurken beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
     };
   }
+}
+
+export async function createInitialRestaurantAction(
+  input: CreateInitialRestaurantFormInput,
+): Promise<ActionResult<Restaurant>> {
+  return createRestaurantAction(input);
 }
 
 export async function checkSlugAvailabilityAction(
@@ -284,6 +290,83 @@ export async function updateRestaurantSettingsAction(
       success: false,
       error:
         "Restoran ayarları güncellenirken beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
+    };
+  }
+}
+
+const deleteRestaurantInputSchema = z.object({
+  restaurantId: z.string().trim().min(1, "Restoran kimliği geçersiz."),
+  confirmationSlug: z
+    .string()
+    .trim()
+    .min(1, "Onay için restoran web adresini (slug) yazın."),
+});
+
+export async function deleteRestaurantAction(
+  restaurantId: string,
+  confirmationSlug: string,
+): Promise<ActionResult<{ nextRestaurantId: string | null }>> {
+  const session = await requireSession();
+
+  const parsed = deleteRestaurantInputSchema.safeParse({
+    restaurantId,
+    confirmationSlug,
+  });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Lütfen silme onayı alanını kontrol edin.",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    const owned = await container.restaurantService.getOwnedRestaurant(
+      parsed.data.restaurantId,
+      session.user.id,
+    );
+
+    if (
+      parsed.data.confirmationSlug.toLowerCase() !== owned.slug.toLowerCase()
+    ) {
+      return {
+        success: false,
+        error: "Onay için girdiğiniz restoran web adresi (slug) eşleşmiyor.",
+        fieldErrors: {
+          confirmationSlug: ["Restoran web adresini eksiksiz yazın."],
+        },
+      };
+    }
+
+    const { deletedSlug, remainingRestaurants } =
+      await container.restaurantService.deleteRestaurant(
+        parsed.data.restaurantId,
+        session.user.id,
+      );
+
+    revalidatePath("/dashboard", "layout");
+    revalidatePath("/onboarding");
+    revalidatePath(`/qr/${deletedSlug}`, "layout");
+    updateTag(getPublicQrCacheTag(deletedSlug));
+
+    return {
+      success: true,
+      data: {
+        nextRestaurantId: remainingRestaurants[0]?.id ?? null,
+      },
+    };
+  } catch (error) {
+    if (error instanceof DomainError) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
+
+    return {
+      success: false,
+      error:
+        "Restoran silinirken beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
     };
   }
 }

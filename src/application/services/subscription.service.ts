@@ -5,6 +5,13 @@ import type {
   ISubscriptionRepository,
 } from "@/core/repositories";
 
+export interface SubscriptionSummary {
+  subscription: Subscription;
+  usedRestaurants: number;
+  remainingRestaurants: number;
+  canCreateRestaurant: boolean;
+}
+
 export class SubscriptionService {
   constructor(
     private readonly subscriptionRepository: ISubscriptionRepository,
@@ -27,6 +34,28 @@ export class SubscriptionService {
       maxRestaurants: PLAN_LIMITS.free,
       currentPeriodEnd: null,
     });
+  }
+
+  /**
+   * Kullanıcının abonelik kaydını ve mevcut restoran kota kullanım özetini döndürür.
+   */
+  async getSubscriptionSummary(userId: string): Promise<SubscriptionSummary> {
+    const [subscription, usedRestaurants] = await Promise.all([
+      this.getOrCreateSubscription(userId),
+      this.restaurantRepository.countByOwner(userId),
+    ]);
+
+    const remainingRestaurants = Math.max(
+      0,
+      subscription.maxRestaurants - usedRestaurants,
+    );
+
+    return {
+      subscription,
+      usedRestaurants,
+      remainingRestaurants,
+      canCreateRestaurant: usedRestaurants < subscription.maxRestaurants,
+    };
   }
 
   /**

@@ -17,9 +17,10 @@ async function DashboardLayoutGuard({
     requireSession(),
   ]);
 
-  const restaurants = await container.restaurantService.getUserRestaurants(
-    session.user.id,
-  );
+  const [restaurants, subscriptionSummary] = await Promise.all([
+    container.restaurantService.getUserRestaurants(session.user.id),
+    container.subscriptionService.getSubscriptionSummary(session.user.id),
+  ]);
 
   if (restaurants.length === 0) {
     redirect("/onboarding");
@@ -43,13 +44,22 @@ async function DashboardLayoutGuard({
         name: activeRestaurant.name,
         slug: activeRestaurant.slug,
         currency: activeRestaurant.currency,
+        logo: activeRestaurant.logo,
+        branding: {
+          primaryColor: activeRestaurant.branding.primaryColor,
+        },
       }}
       restaurants={restaurants.map((item) => ({
         id: item.id,
         name: item.name,
         slug: item.slug,
         currency: item.currency,
+        logo: item.logo,
+        branding: {
+          primaryColor: item.branding.primaryColor,
+        },
       }))}
+      canCreateMore={subscriptionSummary.canCreateRestaurant}
     >
       {children}
     </DashboardShell>

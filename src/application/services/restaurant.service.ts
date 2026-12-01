@@ -14,7 +14,12 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/core/errors/domain-errors";
-import type { IRestaurantRepository } from "@/core/repositories";
+import type {
+  ICategoryRepository,
+  IMenuRepository,
+  IProductRepository,
+  IRestaurantRepository,
+} from "@/core/repositories";
 import type { IStorageService } from "@/core/services/storage.service";
 import {
   createInitialRestaurantSchema,
@@ -40,6 +45,11 @@ export interface SlugAvailabilityResult {
 export interface UpdateRestaurantResult {
   restaurant: Restaurant;
   previousSlug: string | null;
+}
+
+export interface DeleteRestaurantResult {
+  deletedSlug: string;
+  remainingRestaurants: Restaurant[];
 }
 
 function mapWorkingHoursInputToDomain(
@@ -175,6 +185,9 @@ export function buildRestaurantUpdateInput(
 export class RestaurantService {
   constructor(
     private readonly restaurantRepository: IRestaurantRepository,
+    private readonly menuRepository: IMenuRepository,
+    private readonly categoryRepository: ICategoryRepository,
+    private readonly productRepository: IProductRepository,
     private readonly subscriptionService: SubscriptionService,
     private readonly storageService: IStorageService,
   ) {}
@@ -291,6 +304,87 @@ export class RestaurantService {
     return {
       restaurant: updated,
       previousSlug: existing.slug !== updated.slug ? existing.slug : null,
+    };
+  }
+
+  /**
+   * Restoranı ve altındaki tüm menü, kategori, ürün, Cloudinary görselleri ve slug kilidini kademeli olarak siler.
+   */
+  async deleteRestaurant(
+    restaurantId: string,
+    userId: string,
+  ): Promise<DeleteRestaurantResult> {
+    const restaurant = await this.getOwnedRestaurant(restaurantId, userId);
+
+    const menus = await this.menuRepository.findByRestaurant(restaurant.id);
+    const categories = (
+      await Promise.all(
+        menus.map((menu) => this.categoryRepository.findByMenu(menu.id)),
+      )
+    ).flat();
+    const products = (
+      await Promise.all(
+        categories.map((category) =>
+          this.productRepository.findByCategory(category.id),
+        ),
+      )
+    ).flat();
+
+    const publicIds = Array.from(
+      new Set(
+        [
+          restaurant.logo?.publicId,
+          restaurant.coverImage?.publicId,
+          ...categories.map((category) => category.image?.publicId),
+          ...products.map((product) => product.image?.publicId),
+        ].filter((id): id is string => Boolean(id)),
+      ),
+    );
+
+    if (publicIds.length > 0) {
+      const cleanupResults = await Promise.allSettled(
+        publicIds.map((publicId) => this.storageService.deleteImage(publicId)),
+      );
+      for (const result of cleanupResults) {
+        if (result.status === "rejected") {
+          console.error(
+            "[RestaurantService] Cloudinary görseli silinemedi:",
+            result.reason,
+          );
+        }
+      }
+    }
+
+    if (products.length > 0) {
+      await Promise.all(
+        products.map((product) =>
+          this.productRepository.delete(product.id, userId),
+        ),
+      );
+    }
+
+    if (categories.length > 0) {
+      await Promise.all(
+        categories.map((category) =>
+          this.categoryRepository.delete(category.id, userId),
+        ),
+      );
+    }
+
+    if (menus.length > 0) {
+      await Promise.all(
+        menus.map((menu) => this.menuRepository.delete(menu.id, userId)),
+      );
+    }
+
+    await this.restaurantRepository.delete(restaurant.id, userId);
+
+    const remainingRestaurants =
+      await this.restaurantRepository.findAllByOwner(userId);
+
+    return {
+      deletedSlug: restaurant.slug,
+      remainingRestaurants,
     };
   }
 }
