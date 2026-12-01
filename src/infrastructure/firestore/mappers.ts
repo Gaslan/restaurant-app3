@@ -296,15 +296,12 @@ function mapVariations(value: unknown): PriceVariation[] {
     if (!id || !label) {
       continue;
     }
-    const variation: PriceVariation = {
+    variations.push({
       id,
       label,
       price: asNumber(item.price, 0),
-    };
-    if (typeof item.isDefault === "boolean") {
-      variation.isDefault = item.isDefault;
-    }
-    variations.push(variation);
+      isDefault: asBoolean(item.isDefault, false),
+    });
   }
   return variations;
 }
@@ -319,14 +316,15 @@ function mapOptionItems(value: unknown): ProductOptionItem[] {
       continue;
     }
     const id = asString(item.id);
-    const label = asString(item.label);
-    if (!id || !label) {
+    const name = asString(item.name) || asString(item.label);
+    if (!id || !name) {
       continue;
     }
     items.push({
       id,
-      label,
+      name,
       priceDelta: asNumber(item.priceDelta, 0),
+      isAvailable: asBoolean(item.isAvailable, true),
     });
   }
   return items;
@@ -348,13 +346,17 @@ function mapOptionGroups(value: unknown): ProductOptionGroup[] {
     }
     const selectionType =
       item.selectionType === "multiple" ? "multiple" : "single";
+    const rawOptions = Array.isArray(item.options) ? item.options : item.items;
     groups.push({
       id,
       name,
       selectionType,
       isRequired: asBoolean(item.isRequired, false),
-      maxSelections: asNullableNumber(item.maxSelections),
-      items: mapOptionItems(item.items),
+      maxSelections:
+        selectionType === "single"
+          ? null
+          : asNullableNumber(item.maxSelections),
+      options: mapOptionItems(rawOptions),
     });
   }
   return groups;

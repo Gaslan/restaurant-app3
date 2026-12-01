@@ -20,20 +20,90 @@ export function isCurrencyCode(value: unknown): value is CurrencyCode {
  * Ek-1 kapsamındaki 14 zorunlu alerjen maddesi.
  */
 export const TGK_ALLERGENS = [
-  { key: "gluten", label: "Gluten İçeren Tahıllar" },
-  { key: "crustaceans", label: "Kabuklular" },
-  { key: "eggs", label: "Yumurta" },
-  { key: "fish", label: "Balık" },
-  { key: "peanuts", label: "Yer Fıstığı" },
-  { key: "soybeans", label: "Soya Fasulyesi" },
-  { key: "milk", label: "Süt ve Süt Ürünleri (Laktoz)" },
-  { key: "tree_nuts", label: "Sert Kabuklu Meyveler (Fındık, Badem, Ceviz vb.)" },
-  { key: "celery", label: "Kereviz" },
-  { key: "mustard", label: "Hardal" },
-  { key: "sesame", label: "Susam Tohumu" },
-  { key: "sulphites", label: "Kükürt Dioksit ve Sülfitler" },
-  { key: "lupin", label: "Acı Bakla" },
-  { key: "molluscs", label: "Yumuşakçalar" },
+  {
+    key: "gluten",
+    code: "TGK-01",
+    label: "Gluten İçeren Tahıllar",
+    description: "Buğday, çavdar, arpa, yulaf, kılçıksız buğday ve ürünleri",
+  },
+  {
+    key: "crustaceans",
+    code: "TGK-02",
+    label: "Kabuklular",
+    description: "Karides, yengeç, ıstakoz, kerevit ve ürünleri",
+  },
+  {
+    key: "eggs",
+    code: "TGK-03",
+    label: "Yumurta",
+    description: "Yumurta ve yumurta içeren ürünler",
+  },
+  {
+    key: "fish",
+    code: "TGK-04",
+    label: "Balık",
+    description: "Balık ve balık bazlı soslar, ürünler",
+  },
+  {
+    key: "peanuts",
+    code: "TGK-05",
+    label: "Yer Fıstığı",
+    description: "Yer fıstığı, fıstık ezmesi ve yağları",
+  },
+  {
+    key: "soybeans",
+    code: "TGK-06",
+    label: "Soya Fasulyesi",
+    description: "Soya sosu, tofu, lesitin ve soya ürünleri",
+  },
+  {
+    key: "milk",
+    code: "TGK-07",
+    label: "Süt ve Süt Ürünleri (Laktoz)",
+    description: "Süt, peynir, tereyağı, krema, yoğurt ve laktoz",
+  },
+  {
+    key: "tree_nuts",
+    code: "TGK-08",
+    label: "Sert Kabuklu Meyveler",
+    description: "Badem, fındık, ceviz, kaju, Antep fıstığı, pikan ve ürünleri",
+  },
+  {
+    key: "celery",
+    code: "TGK-09",
+    label: "Kereviz",
+    description: "Kereviz sapı, kökü, tohumu ve ürünleri",
+  },
+  {
+    key: "mustard",
+    code: "TGK-10",
+    label: "Hardal",
+    description: "Hardal tohumu, hardal sosu ve ürünleri",
+  },
+  {
+    key: "sesame",
+    code: "TGK-11",
+    label: "Susam Tohumu",
+    description: "Susam, tahin, susam yağı ve ürünleri",
+  },
+  {
+    key: "sulphites",
+    code: "TGK-12",
+    label: "Kükürt Dioksit ve Sülfitler",
+    description: "10 mg/kg veya 10 mg/L üzeri sülfit içeren ürünler",
+  },
+  {
+    key: "lupin",
+    code: "TGK-13",
+    label: "Acı Bakla",
+    description: "Acı bakla (lüpen) unu ve ürünleri",
+  },
+  {
+    key: "molluscs",
+    code: "TGK-14",
+    label: "Yumuşakçalar",
+    description: "Midye, istiridye, kalamar, ahtapot ve ürünleri",
+  },
 ] as const;
 
 export type AllergenKey = (typeof TGK_ALLERGENS)[number]["key"];

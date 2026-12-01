@@ -4,8 +4,22 @@ export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number];
 
 const DEFAULT_CURRENCY: CurrencyCode = "TRY";
 
+const CURRENCY_SYMBOL_MAP: Record<CurrencyCode, string> = {
+  TRY: "₺",
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+};
+
 function isSupportedCurrency(currency: string): currency is CurrencyCode {
   return (SUPPORTED_CURRENCIES as readonly string[]).includes(currency);
+}
+
+export function getCurrencySymbol(currency: string): string {
+  const safeCurrency = isSupportedCurrency(currency)
+    ? currency
+    : DEFAULT_CURRENCY;
+  return CURRENCY_SYMBOL_MAP[safeCurrency];
 }
 
 /**

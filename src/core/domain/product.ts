@@ -9,13 +9,14 @@ export interface PriceVariation {
   id: string;
   label: string;
   price: number;
-  isDefault?: boolean;
+  isDefault: boolean;
 }
 
 export interface ProductOptionItem {
   id: string;
-  label: string;
+  name: string;
   priceDelta: number;
+  isAvailable: boolean;
 }
 
 export interface ProductOptionGroup {
@@ -24,7 +25,7 @@ export interface ProductOptionGroup {
   selectionType: "single" | "multiple";
   isRequired: boolean;
   maxSelections: number | null;
-  items: ProductOptionItem[];
+  options: ProductOptionItem[];
 }
 
 export interface Product extends BaseEntity {

@@ -1,5 +1,6 @@
 import { CategoryService } from "@/application/services/category.service";
 import { MenuService } from "@/application/services/menu.service";
+import { ProductService } from "@/application/services/product.service";
 import { RestaurantService } from "@/application/services/restaurant.service";
 import { SubscriptionService } from "@/application/services/subscription.service";
 import type {
@@ -28,6 +29,7 @@ interface InfrastructureInstances {
   restaurantService?: RestaurantService;
   menuService?: MenuService;
   categoryService?: CategoryService;
+  productService?: ProductService;
 }
 
 const instances: InfrastructureInstances = {};
@@ -121,6 +123,19 @@ export function getCategoryService(): CategoryService {
   return instances.categoryService;
 }
 
+export function getProductService(): ProductService {
+  if (!instances.productService) {
+    instances.productService = new ProductService(
+      getRestaurantRepository(),
+      getMenuRepository(),
+      getCategoryRepository(),
+      getProductRepository(),
+      getStorageService(),
+    );
+  }
+  return instances.productService;
+}
+
 export const container = {
   get restaurantRepository(): IRestaurantRepository {
     return getRestaurantRepository();
@@ -151,5 +166,8 @@ export const container = {
   },
   get categoryService(): CategoryService {
     return getCategoryService();
+  },
+  get productService(): ProductService {
+    return getProductService();
   },
 };
