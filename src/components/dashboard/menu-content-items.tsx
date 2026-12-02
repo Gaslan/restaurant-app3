@@ -11,26 +11,27 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   ChevronDown,
   ChevronRight,
+  Eye,
+  EyeOff,
   GripVertical,
   ImageIcon,
-  Layers,
+  MoreHorizontal,
   Pencil,
   Plus,
-  ShieldAlert,
-  SlidersHorizontal,
   Trash2,
   UtensilsCrossed,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import {
-  DIETARY_NOTICES,
-  PRODUCT_TAGS,
-  type Category,
-  type CurrencyCode,
-  type Product,
-} from "@/core/domain";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
+import type { Category, CurrencyCode, Product } from "@/core/domain";
 import { formatPrice } from "@/lib/formatters/currency";
 import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
@@ -52,13 +53,8 @@ export type DragItemData =
   | { type: "category-dropzone"; categoryId: string }
   | { type: "product"; productId: string; categoryId: string };
 
-const TAG_LABEL_MAP = new Map<string, string>(
-  PRODUCT_TAGS.map((item) => [item.key, item.label]),
-);
-
-const DIETARY_LABEL_MAP = new Map<string, string>(
-  DIETARY_NOTICES.map((item) => [item.key, item.label]),
-);
+const PRODUCT_TABLE_GRID =
+  "lg:grid lg:grid-cols-[minmax(0,1fr)_124px_228px_84px] lg:items-center lg:gap-3";
 
 function getLowestVariationPrice(product: Product): number {
   if (product.variations.length === 0) {
@@ -73,32 +69,13 @@ function getLowestVariationPrice(product: Product): number {
   return minPrice;
 }
 
-function getProductBadgeInfo(product: Product): {
-  visibleBadges: string[];
-  hiddenBadgeCount: number;
-} {
-  const badgeLabels: string[] = [];
-  for (const tagKey of product.tagKeys) {
-    const label = TAG_LABEL_MAP.get(tagKey);
-    if (label) badgeLabels.push(label);
-  }
-  for (const dietaryKey of product.dietaryKeys) {
-    const label = DIETARY_LABEL_MAP.get(dietaryKey);
-    if (label) badgeLabels.push(label);
-  }
-  const visibleBadges = badgeLabels.slice(0, 3);
-  return {
-    visibleBadges,
-    hiddenBadgeCount: Math.max(0, badgeLabels.length - visibleBadges.length),
-  };
-}
-
 interface ProductRowContentProps {
   product: Product;
   currency: CurrencyCode;
   isTogglingActive?: boolean;
   isTogglingSoldOut?: boolean;
   isReordering?: boolean;
+  isDragDisabled?: boolean;
   isDragging?: boolean;
   isOverlay?: boolean;
   dragHandleProps?: Record<string, unknown>;
@@ -114,6 +91,7 @@ function ProductRowContent({
   isTogglingActive = false,
   isTogglingSoldOut = false,
   isReordering = false,
+  isDragDisabled = false,
   isDragging = false,
   isOverlay = false,
   dragHandleProps,
@@ -126,38 +104,44 @@ function ProductRowContent({
   const displayPrice = hasVariations
     ? getLowestVariationPrice(product)
     : product.price;
-  const { visibleBadges, hiddenBadgeCount } = getProductBadgeInfo(product);
+  const formattedPrice = formatPrice(displayPrice, currency);
+  const trimmedDescription = product.description.trim();
 
   return (
     <div
       className={cn(
-        "group flex flex-col gap-3 rounded-lg border bg-background p-3 transition-colors lg:flex-row lg:items-center lg:justify-between lg:px-3.5 lg:py-3",
+        "group/row flex flex-col gap-2.5 px-4 py-2.5 transition-colors",
+        PRODUCT_TABLE_GRID,
         isOverlay
-          ? "border-primary/60 shadow-lg ring-2 ring-primary/30"
+          ? "rounded-lg border border-primary/50 bg-card shadow-lg ring-2 ring-primary/20"
           : isDragging
-            ? "border-dashed border-primary/50 bg-muted/40 opacity-35"
-            : "hover:border-border/80",
-        !product.isActive && !isDragging ? "bg-muted/30" : null,
+            ? "bg-muted/40 opacity-35"
+            : "hover:bg-muted/40",
+        !product.isActive && !isDragging && !isOverlay ? "opacity-75" : null,
       )}
     >
-      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
+      {/* Column 1: Drag handle + Thumbnail + Product Title & Description (+ mobile price) */}
+      <div className="flex min-w-0 items-center gap-2.5">
         <button
           type="button"
-          {...dragHandleProps}
-          disabled={isReordering}
+          {...(isDragDisabled ? {} : dragHandleProps)}
+          disabled={isDragDisabled}
           aria-label={`${product.name} — ${tr.product.dragHandleLabel}`}
           className={cn(
-            "mt-0.5 flex size-8 shrink-0 touch-none items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:mt-0",
-            isOverlay ? "cursor-grabbing text-primary" : "cursor-grab",
-            isReordering ? "pointer-events-none opacity-50" : null,
+            "flex size-6 shrink-0 touch-none items-center justify-center rounded text-muted-foreground/30 transition-colors hover:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            isOverlay
+              ? "cursor-grabbing text-primary"
+              : isDragDisabled
+                ? "pointer-events-none opacity-20"
+                : "cursor-grab",
           )}
         >
-          <GripVertical className="size-4" />
+          <GripVertical className="size-3.5" />
         </button>
 
         <div
           className={cn(
-            "relative size-12 shrink-0 overflow-hidden rounded-md border bg-muted/50",
+            "relative size-11 shrink-0 overflow-hidden rounded-lg border border-border/70 bg-muted/40",
             !product.isActive || product.isSoldOut ? "opacity-70" : null,
           )}
         >
@@ -166,107 +150,76 @@ function ProductRowContent({
               src={product.image.url}
               alt={product.name}
               fill
-              sizes="48px"
+              sizes="44px"
               className="object-cover"
             />
           ) : (
-            <div className="flex size-full items-center justify-center text-muted-foreground/70">
+            <div className="flex size-full items-center justify-center text-muted-foreground/60">
               <ImageIcon className="size-4" />
             </div>
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h3
-              className={cn(
-                "truncate text-sm font-semibold tracking-tight",
-                product.isActive
-                  ? "text-foreground"
-                  : "text-muted-foreground",
-              )}
-            >
-              {product.name}
-            </h3>
-            <Badge
-              variant={product.isActive ? "default" : "secondary"}
-              className="text-[11px]"
-            >
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <button
+            type="button"
+            disabled={isOverlay}
+            onClick={() => onEdit?.(product)}
+            className={cn(
+              "block max-w-full truncate text-left text-sm font-medium transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none",
+              product.isActive
+                ? "text-foreground"
+                : "text-muted-foreground line-through",
+            )}
+          >
+            {product.name}
+          </button>
+          {trimmedDescription.length > 0 ? (
+            <p className="truncate text-xs text-muted-foreground">
+              {trimmedDescription}
+            </p>
+          ) : null}
+        </div>
+
+        <span className="shrink-0 text-sm font-medium text-foreground tabular-nums lg:hidden">
+          {formattedPrice}
+        </span>
+      </div>
+
+      {/* Column 2: Price (Desktop) */}
+      <div className="hidden min-w-0 items-baseline gap-1 lg:flex">
+        <span className="truncate text-sm font-medium text-foreground tabular-nums">
+          {formattedPrice}
+        </span>
+        {hasVariations ? (
+          <span className="shrink-0 text-[11px] text-muted-foreground">
+            başlayan
+          </span>
+        ) : null}
+      </div>
+
+      {/* Mobile Line 2 Wrapper for Status + Actions */}
+      <div className="flex items-center justify-between gap-2 pl-8 lg:contents">
+        {/* Column 4: Status Switches */}
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground">
+            <Switch
+              checked={product.isActive}
+              disabled={isOverlay || isTogglingActive || isReordering}
+              aria-label={`${product.name} yayın durumu`}
+              onCheckedChange={(checked: boolean) =>
+                onToggleActive?.(product, checked)
+              }
+            />
+            <span className={product.isActive ? "text-foreground" : undefined}>
               {product.isActive
                 ? tr.product.statusActive
                 : tr.product.statusInactive}
-            </Badge>
-            {product.isSoldOut ? (
-              <Badge variant="destructive" className="text-[11px]">
-                {tr.product.soldOut}
-              </Badge>
-            ) : null}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="font-semibold text-foreground tabular-nums">
-              {hasVariations
-                ? `${formatPrice(displayPrice, currency)}${tr.product.startingFromSuffix}`
-                : formatPrice(displayPrice, currency)}
             </span>
+          </label>
 
-            {hasVariations ? (
-              <Badge
-                variant="outline"
-                className="gap-1 text-[11px] font-normal tabular-nums"
-              >
-                <Layers className="size-3" />
-                <span>{product.variations.length} varyasyon</span>
-              </Badge>
-            ) : null}
-
-            {product.optionGroups.length > 0 ? (
-              <Badge
-                variant="outline"
-                className="gap-1 text-[11px] font-normal tabular-nums"
-              >
-                <SlidersHorizontal className="size-3" />
-                <span>{product.optionGroups.length} opsiyon grubu</span>
-              </Badge>
-            ) : null}
-
-            {visibleBadges.map((label) => (
-              <Badge
-                key={label}
-                variant="secondary"
-                className="text-[11px] font-normal"
-              >
-                {label}
-              </Badge>
-            ))}
-
-            {hiddenBadgeCount > 0 ? (
-              <Badge
-                variant="outline"
-                className="text-[11px] font-normal tabular-nums"
-              >
-                +{hiddenBadgeCount}
-              </Badge>
-            ) : null}
-
-            {product.allergenKeys.length > 0 ? (
-              <Badge
-                variant="outline"
-                className="gap-1 border-amber-500/40 bg-amber-500/10 text-[11px] font-medium text-amber-800 tabular-nums dark:text-amber-300"
-              >
-                <ShieldAlert className="size-3" />
-                <span>{product.allergenKeys.length} alerjen</span>
-              </Badge>
-            ) : null}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t pt-2.5 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0">
-        <div className="flex flex-wrap items-center gap-3.5">
-          <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground">
             <Switch
-              size="sm"
               checked={product.isSoldOut}
               disabled={isOverlay || isTogglingSoldOut || isReordering}
               aria-label={`${product.name} tükendi durumu`}
@@ -276,42 +229,26 @@ function ProductRowContent({
             />
             <span
               className={
-                product.isSoldOut ? "font-semibold text-destructive" : undefined
+                product.isSoldOut ? "font-medium text-destructive" : undefined
               }
             >
               {tr.product.soldOut}
             </span>
           </label>
-
-          <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Switch
-              size="sm"
-              checked={product.isActive}
-              disabled={isOverlay || isTogglingActive || isReordering}
-              aria-label={`${product.name} yayın durumu`}
-              onCheckedChange={(checked: boolean) =>
-                onToggleActive?.(product, checked)
-              }
-            />
-            <span>
-              {product.isActive
-                ? tr.product.statusActive
-                : tr.product.statusInactive}
-            </span>
-          </label>
         </div>
 
-        <div className="flex items-center gap-1">
+        {/* Column 5: Actions */}
+        <div className="flex items-center justify-end gap-1.5">
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon-sm"
             disabled={isOverlay}
+            aria-label={`${product.name} ${tr.common.edit}`}
             onClick={() => onEdit?.(product)}
-            className="gap-1.5"
+            className="text-muted-foreground hover:text-foreground"
           >
-            <Pencil className="size-3.5" />
-            <span>{tr.common.edit}</span>
+            <Pencil className="size-4" />
           </Button>
 
           <Button
@@ -337,6 +274,7 @@ export interface SortableProductItemProps {
   isTogglingActive: boolean;
   isTogglingSoldOut: boolean;
   isReordering: boolean;
+  isDragDisabled: boolean;
   onToggleActive: (product: Product, nextActive: boolean) => void;
   onToggleSoldOut: (product: Product, nextSoldOut: boolean) => void;
   onEdit: (product: Product) => void;
@@ -349,6 +287,7 @@ export function SortableProductItem({
   isTogglingActive,
   isTogglingSoldOut,
   isReordering,
+  isDragDisabled,
   onToggleActive,
   onToggleSoldOut,
   onEdit,
@@ -370,7 +309,7 @@ export function SortableProductItem({
   } = useSortable({
     id: toProductDragId(product.id),
     data: dragData,
-    disabled: isReordering,
+    disabled: isDragDisabled,
   });
 
   const style = {
@@ -386,6 +325,7 @@ export function SortableProductItem({
         isTogglingActive={isTogglingActive}
         isTogglingSoldOut={isTogglingSoldOut}
         isReordering={isReordering}
+        isDragDisabled={isDragDisabled}
         isDragging={isDragging}
         dragHandleProps={{ ...attributes, ...listeners }}
         onToggleActive={onToggleActive}
@@ -418,47 +358,55 @@ export function CategoryDragOverlayCard({
   const remainingCount = Math.max(0, products.length - previewProducts.length);
 
   return (
-    <div className="rounded-xl border border-primary/60 bg-card p-4 shadow-xl ring-2 ring-primary/30">
-      <div className="flex items-center gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+    <div className="rounded-xl border border-primary/50 bg-card p-4 shadow-lg ring-2 ring-primary/20">
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded text-primary">
           <GripVertical className="size-4" />
         </span>
 
-        <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border bg-muted/50">
+        <div
+          className={cn(
+            "relative size-8 shrink-0 overflow-hidden rounded-md border border-border/70 bg-muted/40",
+            !category.isActive ? "opacity-70" : null,
+          )}
+        >
           {category.image ? (
             <Image
               src={category.image.url}
               alt={category.name}
               fill
-              sizes="44px"
+              sizes="32px"
               className="object-cover"
             />
           ) : (
-            <div className="flex size-full items-center justify-center text-muted-foreground/70">
+            <div className="flex size-full items-center justify-center text-muted-foreground/60">
               <ImageIcon className="size-4" />
             </div>
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-base font-semibold tracking-tight text-foreground">
-              {category.name}
-            </h2>
-            <Badge variant={category.isActive ? "default" : "secondary"}>
-              {category.isActive
-                ? tr.category.statusActive
-                : tr.category.statusInactive}
-            </Badge>
-          </div>
-          <p className="text-xs font-medium text-primary tabular-nums">
-            {products.length} {tr.menuContent.movingWithProductsSuffix}
-          </p>
-        </div>
+        <span
+          className={cn(
+            "min-w-0 truncate text-base font-medium",
+            category.isActive
+              ? "text-foreground"
+              : "text-muted-foreground line-through",
+          )}
+        >
+          {category.name}
+        </span>
+
+        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
+          {products.length}
+        </span>
+
+        <span className="ml-auto text-xs font-medium text-primary tabular-nums">
+          {products.length} {tr.menuContent.movingWithProductsSuffix}
+        </span>
       </div>
 
       {previewProducts.length > 0 ? (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t pt-2.5">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5">
           {previewProducts.map((product) => (
             <Badge
               key={product.id}
@@ -488,6 +436,7 @@ export interface SortableCategorySectionProps {
   currency: CurrencyCode;
   isCollapsed: boolean;
   isReordering: boolean;
+  isDragDisabled: boolean;
   isTogglingCategory: boolean;
   togglingProductActiveId: string | null;
   togglingProductSoldOutId: string | null;
@@ -510,6 +459,7 @@ export function SortableCategorySection({
   currency,
   isCollapsed,
   isReordering,
+  isDragDisabled,
   isTogglingCategory,
   togglingProductActiveId,
   togglingProductSoldOutId,
@@ -544,7 +494,7 @@ export function SortableCategorySection({
   } = useSortable({
     id: toCategoryDragId(category.id),
     data: categoryDragData,
-    disabled: isReordering,
+    disabled: isDragDisabled,
   });
 
   const { setNodeRef: setDropzoneNodeRef } = useDroppable({
@@ -563,33 +513,121 @@ export function SortableCategorySection({
       style={style}
       aria-label={category.name}
       className={cn(
-        "rounded-xl border bg-card transition-colors",
+        "overflow-hidden rounded-xl border bg-card transition-colors",
         isDragging
-          ? "border-dashed border-primary/60 bg-muted/30 opacity-40"
-          : "border-border",
+          ? "border-dashed border-primary/60 opacity-40"
+          : "border-border/80",
         isDropHighlighted && !isDragging
-          ? "bg-primary/[0.03] ring-2 ring-primary/40"
+          ? "ring-2 ring-primary/40"
           : null,
-        !category.isActive && !isDragging ? "bg-muted/25" : null,
       )}
     >
-      <div ref={setDropzoneNodeRef} className="divide-y divide-border/70">
-        <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div ref={setDropzoneNodeRef}>
+        {/* Category Group Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
               type="button"
-              {...attributes}
-              {...listeners}
-              disabled={isReordering}
+              {...(isDragDisabled ? {} : attributes)}
+              {...(isDragDisabled ? {} : listeners)}
+              disabled={isDragDisabled}
               aria-label={`${category.name} — ${tr.category.dragHandleLabel}`}
               className={cn(
-                "flex size-8 shrink-0 touch-none items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "flex size-6 shrink-0 touch-none items-center justify-center rounded text-muted-foreground/30 transition-colors hover:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 isDragging ? "cursor-grabbing text-primary" : "cursor-grab",
-                isReordering ? "pointer-events-none opacity-50" : null,
+                isDragDisabled ? "pointer-events-none opacity-20" : null,
               )}
             >
-              <GripVertical className="size-4" />
+              <GripVertical className="size-3.5" />
             </button>
+
+            <div
+              className={cn(
+                "relative size-8 shrink-0 overflow-hidden rounded-md border border-border/70 bg-muted/40",
+                !category.isActive ? "opacity-70" : null,
+              )}
+            >
+              {category.image ? (
+                <Image
+                  src={category.image.url}
+                  alt={category.name}
+                  fill
+                  sizes="32px"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex size-full items-center justify-center text-muted-foreground/60">
+                  <ImageIcon className="size-4" />
+                </div>
+              )}
+            </div>
+
+            <h2
+              className={cn(
+                "min-w-0 truncate text-base font-medium",
+                category.isActive
+                  ? "text-foreground"
+                  : "text-muted-foreground line-through",
+              )}
+            >
+              {category.name}
+            </h2>
+
+            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
+              {products.length}
+            </span>
+
+            {!category.isActive ? (
+              <span className="text-xs text-muted-foreground">
+                {tr.category.statusInactive}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                type="button"
+                aria-label={`${category.name} — ${tr.menuContent.categoryActionsLabel}`}
+                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-popup-open:bg-muted/70 data-popup-open:text-foreground"
+              >
+                <MoreHorizontal className="size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem
+                  disabled={isReordering}
+                  onClick={() => onAddProduct(category)}
+                >
+                  <Plus />
+                  <span>{tr.menuContent.addProductToCategory}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onEditCategory(category)}>
+                  <Pencil />
+                  <span>{tr.menuContent.categoryEditAction}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={isTogglingCategory || isReordering}
+                  onClick={() =>
+                    onToggleCategoryActive(category, !category.isActive)
+                  }
+                >
+                  {category.isActive ? <EyeOff /> : <Eye />}
+                  <span>
+                    {category.isActive
+                      ? tr.menuContent.categoryDeactivateAction
+                      : tr.menuContent.categoryActivateAction}
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => onDeleteCategory(category)}
+                >
+                  <Trash2 />
+                  <span>{tr.menuContent.categoryDeleteAction}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <button
               type="button"
@@ -600,7 +638,7 @@ export function SortableCategorySection({
                   ? `${category.name} — ${tr.menuContent.expandCategory}`
                   : `${category.name} — ${tr.menuContent.collapseCategory}`
               }
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {isCollapsed ? (
                 <ChevronRight className="size-4" />
@@ -608,146 +646,55 @@ export function SortableCategorySection({
                 <ChevronDown className="size-4" />
               )}
             </button>
-
-            <div
-              className={cn(
-                "relative size-11 shrink-0 overflow-hidden rounded-lg border bg-muted/50",
-                !category.isActive ? "opacity-70" : null,
-              )}
-            >
-              {category.image ? (
-                <Image
-                  src={category.image.url}
-                  alt={category.name}
-                  fill
-                  sizes="44px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="flex size-full items-center justify-center text-muted-foreground/70">
-                  <ImageIcon className="size-4" />
-                </div>
-              )}
-            </div>
-
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2
-                  className={cn(
-                    "truncate text-base font-semibold tracking-tight",
-                    category.isActive
-                      ? "text-foreground"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {category.name}
-                </h2>
-                <Badge variant={category.isActive ? "default" : "secondary"}>
-                  {category.isActive
-                    ? tr.category.statusActive
-                    : tr.category.statusInactive}
-                </Badge>
-                <Badge variant="outline" className="tabular-nums">
-                  {products.length} {tr.menuContent.productsCountSuffix}
-                </Badge>
-              </div>
-              {category.description ? (
-                <p className="line-clamp-1 text-xs text-muted-foreground">
-                  {category.description}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 sm:shrink-0 sm:justify-end sm:border-t-0 sm:pt-0">
-            <div className="flex items-center gap-2 pr-1">
-              <Switch
-                checked={category.isActive}
-                disabled={isTogglingCategory || isReordering}
-                aria-label={`${category.name} yayın durumu`}
-                onCheckedChange={(checked: boolean) =>
-                  onToggleCategoryActive(category, checked)
-                }
-              />
-              <span className="text-xs font-medium text-muted-foreground sm:hidden">
-                {category.isActive
-                  ? tr.category.statusActive
-                  : tr.category.statusInactive}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isReordering}
-                onClick={() => onAddProduct(category)}
-                className="gap-1.5"
-              >
-                <Plus className="size-3.5" />
-                <span>{tr.menuContent.addProductToCategory}</span>
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`${category.name} ${tr.common.edit}`}
-                onClick={() => onEditCategory(category)}
-              >
-                <Pencil className="size-4" />
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`${category.name} ${tr.common.delete}`}
-                onClick={() => onDeleteCategory(category)}
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
           </div>
         </div>
 
+        {/* Category Products Table Body */}
         {!isCollapsed ? (
-          <div className="bg-muted/20 p-3">
-            <SortableContext
-              items={products.map((product) => toProductDragId(product.id))}
-              strategy={verticalListSortingStrategy}
-            >
-              {products.length > 0 ? (
-                <div className="space-y-2">
-                  {products.map((product) => (
-                    <SortableProductItem
-                      key={product.id}
-                      product={product}
-                      currency={currency}
-                      isTogglingActive={togglingProductActiveId === product.id}
-                      isTogglingSoldOut={
-                        togglingProductSoldOutId === product.id
-                      }
-                      isReordering={isReordering}
-                      onToggleActive={onToggleProductActive}
-                      onToggleSoldOut={onToggleProductSoldOut}
-                      onEdit={onEditProduct}
-                      onDelete={onDeleteProduct}
-                    />
-                  ))}
-                </div>
-              ) : (
+          <SortableContext
+            items={products.map((product) => toProductDragId(product.id))}
+            strategy={verticalListSortingStrategy}
+          >
+            {products.length > 0 ? (
+              <div className="divide-y divide-border/50 border-t border-border/60">
+                {products.map((product) => (
+                  <SortableProductItem
+                    key={product.id}
+                    product={product}
+                    currency={currency}
+                    isTogglingActive={togglingProductActiveId === product.id}
+                    isTogglingSoldOut={
+                      togglingProductSoldOutId === product.id
+                    }
+                    isReordering={isReordering}
+                    isDragDisabled={isDragDisabled}
+                    onToggleActive={onToggleProductActive}
+                    onToggleSoldOut={onToggleProductSoldOut}
+                    onEdit={onEditProduct}
+                    onDelete={onDeleteProduct}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="border-t border-border/60 p-3.5">
                 <div
                   className={cn(
-                    "flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center transition-colors",
+                    "flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-6 text-center transition-colors",
                     isDropHighlighted || isProductDragActive
-                      ? "border-primary/50 bg-primary/5"
-                      : "border-border/80 bg-background/60",
+                      ? "border-primary/50 bg-primary/[0.04]"
+                      : "border-border/80 bg-muted/20",
                   )}
                 >
-                  <UtensilsCrossed className="mb-2 size-4 text-muted-foreground" />
+                  <span
+                    className={cn(
+                      "mb-2.5 flex size-9 items-center justify-center rounded-full",
+                      isDropHighlighted || isProductDragActive
+                        ? "bg-primary/10 text-primary"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    <UtensilsCrossed className="size-4" />
+                  </span>
                   {isProductDragActive ? (
                     <p className="text-xs font-medium text-primary">
                       {tr.menuContent.dropProductHere}
@@ -757,26 +704,23 @@ export function SortableCategorySection({
                       <p className="text-xs font-medium text-foreground">
                         {tr.menuContent.emptyCategoryTitle}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {tr.menuContent.emptyCategoryHint}
-                      </p>
                       <Button
                         type="button"
                         variant="outline"
-                        size="xs"
+                        size="sm"
                         disabled={isReordering}
                         onClick={() => onAddProduct(category)}
-                        className="mt-3 gap-1"
+                        className="mt-3.5 gap-1.5 bg-background"
                       >
-                        <Plus className="size-3" />
+                        <Plus className="size-3.5" />
                         <span>{tr.menuContent.addProductToCategory}</span>
                       </Button>
                     </>
                   )}
                 </div>
-              )}
-            </SortableContext>
-          </div>
+              </div>
+            )}
+          </SortableContext>
         ) : null}
       </div>
     </section>

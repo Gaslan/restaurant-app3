@@ -32,6 +32,8 @@ import {
   FolderOpen,
   Loader2,
   Plus,
+  Search,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -66,7 +68,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -79,6 +80,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type {
@@ -88,6 +96,7 @@ import type {
   Product,
 } from "@/core/domain";
 import { tr } from "@/lib/i18n/tr";
+import { cn } from "@/lib/utils";
 
 interface MenuContentManagerProps {
   restaurantId: string;
@@ -113,6 +122,35 @@ interface DragSnapshot {
   sourceCategoryId: string | null;
   sourceIndex: number;
 }
+
+type StatusFilter = "all" | "active" | "inactive" | "soldOut";
+
+const STATUS_FILTER_OPTIONS: ReadonlyArray<{
+  value: StatusFilter;
+  label: string;
+  dotClass: string;
+}> = [
+  {
+    value: "all",
+    label: tr.menuContent.filterAll,
+    dotClass: "bg-primary",
+  },
+  {
+    value: "active",
+    label: tr.menuContent.filterActive,
+    dotClass: "bg-emerald-500",
+  },
+  {
+    value: "inactive",
+    label: tr.menuContent.filterInactive,
+    dotClass: "bg-muted-foreground",
+  },
+  {
+    value: "soldOut",
+    label: tr.menuContent.filterSoldOut,
+    dotClass: "bg-destructive",
+  },
+];
 
 const MENU_CONTENT_AUTO_SCROLL = {
   activator: AutoScrollActivator.DraggableRect,
@@ -214,6 +252,8 @@ export function MenuContentManager({
   >({});
 
   const [isReordering, setIsReordering] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [togglingCategoryId, setTogglingCategoryId] = useState<string | null>(
     null,
   );
@@ -357,6 +397,60 @@ export function MenuContentManager({
   const areAllCollapsed =
     categories.length > 0 &&
     categories.every((category) => Boolean(collapsedCategoryIds[category.id]));
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isFiltering = normalizedQuery.length > 0 || statusFilter !== "all";
+  const isDragDisabled = isReordering || isFiltering;
+
+  const visibleSections = categories
+    .map((category) => {
+      const allCategoryProducts = productsByCategory[category.id] ?? [];
+      if (!isFiltering) {
+        return {
+          category,
+          products: allCategoryProducts,
+        };
+      }
+
+      const categoryMatchesQuery =
+        normalizedQuery.length > 0 &&
+        (category.name.toLowerCase().includes(normalizedQuery) ||
+          category.description.toLowerCase().includes(normalizedQuery));
+
+      const filteredProducts = allCategoryProducts.filter((product) => {
+        if (statusFilter === "active" && !product.isActive) return false;
+        if (statusFilter === "inactive" && product.isActive) return false;
+        if (statusFilter === "soldOut" && !product.isSoldOut) return false;
+
+        if (normalizedQuery.length === 0 || categoryMatchesQuery) {
+          return true;
+        }
+
+        return (
+          product.name.toLowerCase().includes(normalizedQuery) ||
+          product.description.toLowerCase().includes(normalizedQuery)
+        );
+      });
+
+      const includeCategory =
+        filteredProducts.length > 0 ||
+        (categoryMatchesQuery && statusFilter === "all");
+
+      if (!includeCategory) {
+        return null;
+      }
+
+      return {
+        category,
+        products: filteredProducts,
+      };
+    })
+    .filter((section): section is NonNullable<typeof section> => section !== null);
+
+  function clearFilters() {
+    setSearchQuery("");
+    setStatusFilter("all");
+  }
 
   function toggleCategoryCollapse(categoryId: string) {
     setCollapsedCategoryIds((prev) => ({
@@ -733,7 +827,7 @@ export function MenuContentManager({
 
   // DnD lifecycle handlers
   function handleDragStart(event: DragStartEvent) {
-    if (isReordering) return;
+    if (isReordering || isFiltering) return;
     const activeData = event.active.data.current as DragItemData | undefined;
     if (!activeData) return;
 
@@ -766,7 +860,7 @@ export function MenuContentManager({
 
   function handleDragOver(event: DragOverEvent) {
     const { active, over } = event;
-    if (!over || isReordering) return;
+    if (!over || isReordering || isFiltering) return;
 
     const activeData = active.data.current as DragItemData | undefined;
     if (activeData?.type !== "product") return;
@@ -848,7 +942,7 @@ export function MenuContentManager({
     setActiveDrag(null);
     setOverCategoryId(null);
 
-    if (!over || isReordering) {
+    if (!over || isReordering || isFiltering) {
       if (snapshot) {
         setCategories(snapshot.categories);
         productsByCategoryRef.current = snapshot.productsByCategory;
@@ -1116,12 +1210,17 @@ export function MenuContentManager({
     }
   }
 
+  const activeStatusOption =
+    STATUS_FILTER_OPTIONS.find((item) => item.value === statusFilter) ??
+    STATUS_FILTER_OPTIONS[0];
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
+    <div className="space-y-5">
+      {/* Top Bar */}
+      <div className="space-y-2.5 border-b border-border/70 pb-4">
         <nav
           aria-label="İçerik Haritası"
-          className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"
+          className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
         >
           <Link
             href={`/dashboard/${restaurantId}/menus`}
@@ -1129,36 +1228,44 @@ export function MenuContentManager({
           >
             {tr.menu.title}
           </Link>
-          <ChevronRight className="size-3.5 shrink-0" />
-          <span className="truncate font-semibold text-foreground">
+          <ChevronRight className="size-3 shrink-0" />
+          <span className="truncate font-medium text-foreground">
             {menu.name}
           </span>
         </nav>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                 {menu.name}
               </h1>
-              <Badge variant={menu.isActive ? "default" : "secondary"}>
-                {menu.isActive ? tr.menu.statusActive : tr.menu.statusInactive}
-              </Badge>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    menu.isActive ? "bg-emerald-500" : "bg-muted-foreground/60",
+                  )}
+                />
+                <span>
+                  {menu.isActive
+                    ? tr.menu.statusActive
+                    : tr.menu.statusInactive}
+                </span>
+              </span>
               {categories.length > 0 ? (
-                <>
-                  <Badge variant="outline" className="tabular-nums">
-                    {activeCategoriesCount} / {categories.length}{" "}
-                    {tr.category.title}
-                  </Badge>
-                  <Badge variant="outline" className="tabular-nums">
-                    {totalProductsCount} {tr.menuContent.productsCountSuffix}
-                  </Badge>
-                </>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {activeCategoriesCount} / {categories.length}{" "}
+                  {tr.category.title.toLowerCase()},{" "}
+                  {totalProductsCount} {tr.menuContent.productsCountSuffix}
+                </span>
               ) : null}
             </div>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              {menu.description || tr.menuContent.subtitle}
-            </p>
+            {menu.description ? (
+              <p className="max-w-2xl text-sm text-muted-foreground">
+                {menu.description}
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1168,12 +1275,12 @@ export function MenuContentManager({
                 variant="outline"
                 size="sm"
                 onClick={handleToggleCollapseAll}
-                className="gap-1.5"
+                className="gap-1.5 bg-card"
               >
                 {areAllCollapsed ? (
-                  <ChevronsUpDown className="size-4" />
+                  <ChevronsUpDown className="size-3.5" />
                 ) : (
-                  <ChevronsDownUp className="size-4" />
+                  <ChevronsDownUp className="size-3.5" />
                 )}
                 <span>
                   {areAllCollapsed
@@ -1185,10 +1292,11 @@ export function MenuContentManager({
 
             <Button
               type="button"
+              size="sm"
               onClick={openCreateCategoryDialog}
               className="shrink-0 gap-1.5"
             >
-              <Plus className="size-4" />
+              <Plus className="size-3.5" />
               <span>{tr.category.createButton}</span>
             </Button>
           </div>
@@ -1218,77 +1326,185 @@ export function MenuContentManager({
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {isReordering ? (
-            <div className="flex justify-end text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5 font-medium text-foreground">
-                <Loader2 className="size-3.5 animate-spin" />
-                <span>{tr.common.saving}</span>
-              </span>
+        <div className="space-y-4">
+          {/* Toolbar: Search + Status Filter */}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={tr.menuContent.searchPlaceholder}
+                aria-label={tr.menuContent.searchPlaceholder}
+                className="h-9 bg-card pr-8 pl-9"
+              />
+              {searchQuery.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Aramayı temizle"
+                  className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              ) : null}
+            </div>
+
+            <div className="flex items-center justify-between gap-2.5 sm:justify-end">
+              {isReordering ? (
+                <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>{tr.common.saving}</span>
+                </span>
+              ) : null}
+
+              <Select
+                value={statusFilter}
+                onValueChange={(value) => {
+                  if (
+                    value === "all" ||
+                    value === "active" ||
+                    value === "inactive" ||
+                    value === "soldOut"
+                  ) {
+                    setStatusFilter(value);
+                  }
+                }}
+              >
+                <SelectTrigger className="h-9 w-full bg-card sm:w-44">
+                  <SelectValue>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          "size-2 shrink-0 rounded-full",
+                          activeStatusOption.dotClass,
+                        )}
+                      />
+                      <span>{activeStatusOption.label}</span>
+                    </span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_FILTER_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      <span className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "size-2 shrink-0 rounded-full",
+                            option.dotClass,
+                          )}
+                        />
+                        <span>{option.label}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {isFiltering ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              <span>{tr.menuContent.filterDragPaused}</span>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="font-medium text-primary hover:underline"
+              >
+                {tr.menuContent.clearFilters}
+              </button>
             </div>
           ) : null}
 
-          <DndContext
-            id={dndContextId}
-            sensors={sensors}
-            collisionDetection={collisionDetection}
-            autoScroll={MENU_CONTENT_AUTO_SCROLL}
-            onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDragCancel={handleDragCancel}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={categories.map((category) => toCategoryDragId(category.id))}
-              strategy={verticalListSortingStrategy}
+          {visibleSections.length === 0 ? (
+            <Card className="border border-dashed border-border ring-0 shadow-none">
+              <CardContent className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <Search className="size-4" />
+                </span>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {tr.menuContent.filterNoResultsTitle}
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {tr.menuContent.filterNoResultsDescription}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="mt-4"
+                >
+                  {tr.menuContent.clearFilters}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <DndContext
+              id={dndContextId}
+              sensors={sensors}
+              collisionDetection={collisionDetection}
+              autoScroll={MENU_CONTENT_AUTO_SCROLL}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDragCancel={handleDragCancel}
+              onDragEnd={handleDragEnd}
             >
-              <div className="space-y-4">
-                {categories.map((category) => (
-                  <SortableCategorySection
-                    key={category.id}
-                    category={category}
-                    products={productsByCategory[category.id] ?? []}
-                    currency={currency}
-                    isCollapsed={Boolean(collapsedCategoryIds[category.id])}
-                    isReordering={isReordering}
-                    isTogglingCategory={togglingCategoryId === category.id}
-                    togglingProductActiveId={togglingProductActiveId}
-                    togglingProductSoldOutId={togglingProductSoldOutId}
-                    isProductDragActive={activeDrag?.type === "product"}
-                    isDropHighlighted={
-                      activeDrag?.type === "product" &&
-                      overCategoryId === category.id
-                    }
-                    onToggleCollapse={toggleCategoryCollapse}
-                    onToggleCategoryActive={handleToggleCategoryActive}
-                    onEditCategory={openEditCategoryDialog}
-                    onDeleteCategory={setDeleteCategoryTarget}
-                    onAddProduct={openCreateProductDialog}
-                    onToggleProductActive={handleToggleProductActive}
-                    onToggleProductSoldOut={handleToggleProductSoldOut}
-                    onEditProduct={openEditProductDialog}
-                    onDeleteProduct={setDeleteProductTarget}
-                  />
-                ))}
-              </div>
-            </SortableContext>
+              <SortableContext
+                items={visibleSections.map((section) =>
+                  toCategoryDragId(section.category.id),
+                )}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="space-y-4">
+                  {visibleSections.map(({ category, products }) => (
+                    <SortableCategorySection
+                      key={category.id}
+                      category={category}
+                      products={products}
+                      currency={currency}
+                      isCollapsed={Boolean(collapsedCategoryIds[category.id])}
+                      isReordering={isReordering}
+                      isDragDisabled={isDragDisabled}
+                      isTogglingCategory={togglingCategoryId === category.id}
+                      togglingProductActiveId={togglingProductActiveId}
+                      togglingProductSoldOutId={togglingProductSoldOutId}
+                      isProductDragActive={activeDrag?.type === "product"}
+                      isDropHighlighted={
+                        activeDrag?.type === "product" &&
+                        overCategoryId === category.id
+                      }
+                      onToggleCollapse={toggleCategoryCollapse}
+                      onToggleCategoryActive={handleToggleCategoryActive}
+                      onEditCategory={openEditCategoryDialog}
+                      onDeleteCategory={setDeleteCategoryTarget}
+                      onAddProduct={openCreateProductDialog}
+                      onToggleProductActive={handleToggleProductActive}
+                      onToggleProductSoldOut={handleToggleProductSoldOut}
+                      onEditProduct={openEditProductDialog}
+                      onDeleteProduct={setDeleteProductTarget}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
 
-            <DragOverlay>
-              {activeOverlayCategory ? (
-                <CategoryDragOverlayCard
-                  category={activeOverlayCategory}
-                  products={
-                    productsByCategory[activeOverlayCategory.id] ?? []
-                  }
-                />
-              ) : activeOverlayProduct ? (
-                <ProductDragOverlayCard
-                  product={activeOverlayProduct}
-                  currency={currency}
-                />
-              ) : null}
-            </DragOverlay>
-          </DndContext>
+              <DragOverlay>
+                {activeOverlayCategory ? (
+                  <CategoryDragOverlayCard
+                    category={activeOverlayCategory}
+                    products={
+                      productsByCategory[activeOverlayCategory.id] ?? []
+                    }
+                  />
+                ) : activeOverlayProduct ? (
+                  <ProductDragOverlayCard
+                    product={activeOverlayProduct}
+                    currency={currency}
+                  />
+                ) : null}
+              </DragOverlay>
+            </DndContext>
+          )}
         </div>
       )}
 
