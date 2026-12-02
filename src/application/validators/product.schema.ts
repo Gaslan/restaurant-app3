@@ -8,7 +8,7 @@ import {
   type ProductTagKey,
 } from "@/core/domain";
 import { reorderSchema } from "./menu.schema";
-import { imageAssetSchema } from "./restaurant.schema";
+import { entityIdSchema, imageAssetSchema } from "./restaurant.schema";
 
 const ALLERGEN_KEYS = TGK_ALLERGENS.map((item) => item.key) as [
   AllergenKey,
@@ -161,6 +161,7 @@ export const createProductSchema = z.object({
 
 export const updateProductSchema = z.object({
   ...baseProductFields,
+  targetCategoryId: entityIdSchema.optional(),
   image: imageAssetSchema.nullable(),
   isActive: z.boolean(),
   isSoldOut: z.boolean(),
@@ -176,8 +177,33 @@ export const toggleProductSoldOutSchema = z.object({
 
 export const reorderProductSchema = reorderSchema;
 
+export const moveProductSchema = z
+  .object({
+    productId: entityIdSchema,
+    targetCategoryId: entityIdSchema,
+    prevSortOrder: z
+      .string()
+      .min(1, "Geçersiz sıralama anahtarı.")
+      .nullable(),
+    nextSortOrder: z
+      .string()
+      .min(1, "Geçersiz sıralama anahtarı.")
+      .nullable(),
+  })
+  .refine(
+    (value) =>
+      value.prevSortOrder === null ||
+      value.nextSortOrder === null ||
+      value.prevSortOrder < value.nextSortOrder,
+    {
+      message: "Geçersiz sıralama aralığı.",
+      path: ["nextSortOrder"],
+    },
+  );
+
 export type CreateProductFormInput = z.input<typeof createProductSchema>;
 export type CreateProductValidatedInput = z.output<typeof createProductSchema>;
 export type UpdateProductFormInput = z.input<typeof updateProductSchema>;
 export type UpdateProductValidatedInput = z.output<typeof updateProductSchema>;
 export type ReorderProductInput = z.output<typeof reorderProductSchema>;
+export type MoveProductInput = z.output<typeof moveProductSchema>;

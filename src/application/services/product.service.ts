@@ -22,11 +22,13 @@ import type {
 import type { IStorageService } from "@/core/services/storage.service";
 import {
   createProductSchema,
+  moveProductSchema,
   reorderProductSchema,
   toggleProductActiveSchema,
   toggleProductSoldOutSchema,
   updateProductSchema,
   type CreateProductFormInput,
+  type MoveProductInput,
   type UpdateProductFormInput,
 } from "../validators/product.schema";
 import {
@@ -103,6 +105,33 @@ export class ProductService {
     private readonly productRepository: IProductRepository,
     private readonly storageService: IStorageService,
   ) {}
+
+  private async assertOwnedMenuContext(
+    restaurantId: string,
+    menuId: string,
+    userId: string,
+  ): Promise<{ restaurant: Restaurant; menu: Menu }> {
+    const [restaurant, menu] = await Promise.all([
+      this.restaurantRepository.findById(restaurantId),
+      this.menuRepository.findById(menuId),
+    ]);
+
+    if (!restaurant) {
+      throw new NotFoundError("Restoran bulunamadı.");
+    }
+    if (restaurant.ownerId !== userId) {
+      throw new ForbiddenError("Bu restorana erişim yetkiniz bulunmuyor.");
+    }
+
+    if (!menu || menu.restaurantId !== restaurantId) {
+      throw new NotFoundError("Menü bulunamadı.");
+    }
+    if (menu.ownerId !== userId) {
+      throw new ForbiddenError("Bu menüye erişim yetkiniz bulunmuyor.");
+    }
+
+    return { restaurant, menu };
+  }
 
   private async assertOwnedCategoryContext(
     restaurantId: string,
@@ -201,6 +230,21 @@ export class ProductService {
     }
 
     return { restaurant, menu, category, product };
+  }
+
+  async listProductsByMenu(
+    restaurantId: string,
+    menuId: string,
+    userId: string,
+  ): Promise<Product[]> {
+    await this.assertOwnedMenuContext(restaurantId, menuId, userId);
+    const products = await this.productRepository.findByMenu(menuId);
+    return products.filter(
+      (product) =>
+        product.ownerId === userId &&
+        product.restaurantId === restaurantId &&
+        product.menuId === menuId,
+    );
   }
 
   async listProducts(
@@ -337,7 +381,27 @@ export class ProductService {
       variations,
     );
 
+    let categoryChangeUpdates: { categoryId?: string; sortOrder?: string } = {};
+    const requestedCategoryId = parsed.data.targetCategoryId;
+    if (requestedCategoryId && requestedCategoryId !== categoryId) {
+      await this.assertOwnedCategoryContext(
+        restaurantId,
+        menuId,
+        requestedCategoryId,
+        userId,
+      );
+      const existingInTarget =
+        await this.productRepository.findByCategory(requestedCategoryId);
+      const lastOrder = existingInTarget.at(-1)?.sortOrder ?? null;
+      const nextSortOrder = generateKeyBetween(lastOrder, null);
+      categoryChangeUpdates = {
+        categoryId: requestedCategoryId,
+        sortOrder: nextSortOrder,
+      };
+    }
+
     const updated = await this.productRepository.update(productId, userId, {
+      ...categoryChangeUpdates,
       name: parsed.data.name,
       description: parsed.data.description,
       price: synchronizedPrice,
@@ -489,6 +553,92 @@ export class ProductService {
 
     return {
       sortOrder: newSortOrder,
+      restaurantSlug: restaurant.slug,
+    };
+  }
+
+  async moveProduct(
+    restaurantId: string,
+    menuId: string,
+    userId: string,
+    input: MoveProductInput,
+  ): Promise<{
+    product: Product;
+    previousCategoryId: string;
+    restaurantSlug: string;
+  }> {
+    const parsed = moveProductSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new ValidationError(
+        "Geçersiz taşıma veya sıralama bilgisi.",
+        z.flattenError(parsed.error).fieldErrors,
+      );
+    }
+
+    const [restaurant, menu, targetCategory, product] = await Promise.all([
+      this.restaurantRepository.findById(restaurantId),
+      this.menuRepository.findById(menuId),
+      this.categoryRepository.findById(parsed.data.targetCategoryId),
+      this.productRepository.findById(parsed.data.productId),
+    ]);
+
+    if (!restaurant) {
+      throw new NotFoundError("Restoran bulunamadı.");
+    }
+    if (restaurant.ownerId !== userId) {
+      throw new ForbiddenError("Bu restorana erişim yetkiniz bulunmuyor.");
+    }
+
+    if (!menu || menu.restaurantId !== restaurantId) {
+      throw new NotFoundError("Menü bulunamadı.");
+    }
+    if (menu.ownerId !== userId) {
+      throw new ForbiddenError("Bu menüye erişim yetkiniz bulunmuyor.");
+    }
+
+    if (
+      !targetCategory ||
+      targetCategory.restaurantId !== restaurantId ||
+      targetCategory.menuId !== menuId
+    ) {
+      throw new NotFoundError("Hedef kategori bulunamadı.");
+    }
+    if (targetCategory.ownerId !== userId) {
+      throw new ForbiddenError("Hedef kategoriye erişim yetkiniz bulunmuyor.");
+    }
+
+    if (
+      !product ||
+      product.restaurantId !== restaurantId ||
+      product.menuId !== menuId
+    ) {
+      throw new NotFoundError("Ürün bulunamadı.");
+    }
+    if (product.ownerId !== userId) {
+      throw new ForbiddenError("Bu ürüne erişim yetkiniz bulunmuyor.");
+    }
+
+    let newSortOrder: string;
+    try {
+      newSortOrder = generateKeyBetween(
+        parsed.data.prevSortOrder,
+        parsed.data.nextSortOrder,
+      );
+    } catch {
+      throw new ValidationError(
+        "Sıralama anahtarı hesaplanamadı. Lütfen sayfayı yenileyip tekrar deneyin.",
+      );
+    }
+
+    const previousCategoryId = product.categoryId;
+    const updated = await this.productRepository.update(product.id, userId, {
+      categoryId: targetCategory.id,
+      sortOrder: newSortOrder,
+    });
+
+    return {
+      product: updated,
+      previousCategoryId,
       restaurantSlug: restaurant.slug,
     };
   }

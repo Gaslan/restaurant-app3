@@ -4,11 +4,13 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import {
   createProductSchema,
+  moveProductSchema,
   reorderProductSchema,
   toggleProductActiveSchema,
   toggleProductSoldOutSchema,
   updateProductSchema,
   type CreateProductFormInput,
+  type MoveProductInput,
   type ReorderProductInput,
   type UpdateProductFormInput,
 } from "@/application/validators/product.schema";
@@ -23,19 +25,9 @@ import type { ActionResult } from "./types";
 function revalidateProductPaths(
   restaurantId: string,
   menuId: string,
-  categoryId: string,
   restaurantSlug: string,
-  productId?: string,
 ): void {
-  revalidatePath(
-    `/dashboard/${restaurantId}/menus/${menuId}/categories/${categoryId}`,
-  );
   revalidatePath(`/dashboard/${restaurantId}/menus/${menuId}`);
-  if (productId) {
-    revalidatePath(
-      `/dashboard/${restaurantId}/menus/${menuId}/categories/${categoryId}/${productId}/edit`,
-    );
-  }
   revalidatePath(`/qr/${restaurantSlug}`, "layout");
   updateTag(getPublicQrCacheTag(restaurantSlug));
 }
@@ -107,7 +99,6 @@ export async function createProductAction(
     revalidateProductPaths(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
-      parsedIds.data.categoryId,
       restaurantSlug,
     );
 
@@ -170,9 +161,7 @@ export async function updateProductAction(
     revalidateProductPaths(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
-      parsedIds.data.categoryId,
       restaurantSlug,
-      parsedIds.data.productId,
     );
 
     return {
@@ -233,9 +222,7 @@ export async function toggleProductActiveAction(
     revalidateProductPaths(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
-      parsedIds.data.categoryId,
       restaurantSlug,
-      parsedIds.data.productId,
     );
 
     return {
@@ -296,9 +283,7 @@ export async function toggleProductSoldOutAction(
     revalidateProductPaths(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
-      parsedIds.data.categoryId,
       restaurantSlug,
-      parsedIds.data.productId,
     );
 
     return {
@@ -367,7 +352,6 @@ export async function reorderProductAction(
     revalidateProductPaths(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
-      parsedIds.data.categoryId,
       restaurantSlug,
     );
 
@@ -382,6 +366,62 @@ export async function reorderProductAction(
     return handleActionError(
       error,
       "Ürün sıralaması güncellenirken bir hata oluştu.",
+    );
+  }
+}
+
+export async function moveProductAction(
+  restaurantId: string,
+  menuId: string,
+  input: MoveProductInput,
+): Promise<ActionResult<Product>> {
+  const session = await requireSession();
+
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran veya menü kimliği.",
+    };
+  }
+
+  const parsed = moveProductSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Geçersiz taşıma veya sıralama bilgisi.",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    const { product, restaurantSlug } =
+      await container.productService.moveProduct(
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        session.user.id,
+        parsed.data,
+      );
+
+    revalidateProductPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      restaurantSlug,
+    );
+
+    return {
+      success: true,
+      data: product,
+    };
+  } catch (error) {
+    return handleActionError(
+      error,
+      "Ürün taşınırken veya sıralanırken bir hata oluştu.",
     );
   }
 }
@@ -421,7 +461,6 @@ export async function deleteProductAction(
     revalidateProductPaths(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
-      parsedIds.data.categoryId,
       restaurantSlug,
     );
 

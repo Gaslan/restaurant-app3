@@ -30,6 +30,20 @@ export class FirestoreProductRepository implements IProductRepository {
     return snapshot.docs.map((doc) => mapProduct(doc.id, doc.data()));
   }
 
+  async findByMenu(menuId: string): Promise<Product[]> {
+    const db = getFirestoreDb();
+    const snapshot = await db
+      .collection(COLLECTIONS.PRODUCTS)
+      .where("menuId", "==", menuId)
+      .get();
+
+    return snapshot.docs
+      .map((doc) => mapProduct(doc.id, doc.data()))
+      .sort((a, b) =>
+        a.sortOrder < b.sortOrder ? -1 : a.sortOrder > b.sortOrder ? 1 : 0,
+      );
+  }
+
   async findActiveByMenu(menuId: string): Promise<Product[]> {
     const db = getFirestoreDb();
     const snapshot = await db

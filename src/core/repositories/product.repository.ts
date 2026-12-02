@@ -7,6 +7,7 @@ import type {
 export interface IProductRepository {
   findById(id: string): Promise<Product | null>;
   findByCategory(categoryId: string): Promise<Product[]>;
+  findByMenu(menuId: string): Promise<Product[]>;
   findActiveByMenu(menuId: string): Promise<Product[]>;
   create(input: CreateProductInput): Promise<Product>;
   update(

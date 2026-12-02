@@ -23,15 +23,9 @@ function revalidateCategoryPaths(
   restaurantId: string,
   menuId: string,
   restaurantSlug: string,
-  categoryId?: string,
 ): void {
   revalidatePath(`/dashboard/${restaurantId}/menus/${menuId}`);
   revalidatePath(`/dashboard/${restaurantId}/menus`);
-  if (categoryId) {
-    revalidatePath(
-      `/dashboard/${restaurantId}/menus/${menuId}/categories/${categoryId}`,
-    );
-  }
   revalidatePath(`/qr/${restaurantSlug}`, "layout");
   updateTag(getPublicQrCacheTag(restaurantSlug));
 }
@@ -98,7 +92,6 @@ export async function createCategoryAction(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
       restaurantSlug,
-      category.id,
     );
 
     return {
@@ -158,7 +151,6 @@ export async function updateCategoryAction(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
       restaurantSlug,
-      parsedIds.data.categoryId,
     );
 
     return {
@@ -217,7 +209,6 @@ export async function toggleCategoryActiveAction(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
       restaurantSlug,
-      parsedIds.data.categoryId,
     );
 
     return {
@@ -331,7 +322,6 @@ export async function deleteCategoryAction(
       parsedIds.data.restaurantId,
       parsedIds.data.menuId,
       restaurantSlug,
-      parsedIds.data.categoryId,
     );
 
     return {
