@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import {
+  AutoScrollActivator,
   closestCenter,
   DndContext,
   KeyboardSensor,
@@ -11,6 +12,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type Modifier,
 } from "@dnd-kit/core";
 import {
   arrayMove,
@@ -68,6 +70,43 @@ import type { Menu } from "@/core/domain";
 import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
 
+const restrictToVerticalListBounds: Modifier = ({
+  activatorEvent,
+  containerNodeRect,
+  draggingNodeRect,
+  transform,
+}) => {
+  if (!draggingNodeRect) {
+    return { ...transform, x: 0 };
+  }
+
+  const listElement =
+    activatorEvent?.target instanceof Element
+      ? activatorEvent.target.closest("[data-dnd-list-container]")
+      : null;
+  const bounds = listElement?.getBoundingClientRect() ?? containerNodeRect;
+
+  if (!bounds) {
+    return { ...transform, x: 0 };
+  }
+
+  const minY = Math.ceil(bounds.top - draggingNodeRect.top);
+  const maxY = Math.floor(bounds.bottom - draggingNodeRect.bottom);
+  const clampedY =
+    minY <= maxY ? Math.min(Math.max(transform.y, minY), maxY) : 0;
+
+  return {
+    ...transform,
+    x: 0,
+    y: clampedY,
+  };
+};
+
+const MENU_DND_MODIFIERS: Modifier[] = [restrictToVerticalListBounds];
+const MENU_DND_AUTO_SCROLL = {
+  activator: AutoScrollActivator.DraggableRect,
+};
+
 interface MenuManagerProps {
   restaurantId: string;
   restaurantName: string;
@@ -103,7 +142,7 @@ function SortableMenuRow({
   } = useSortable({ id: menu.id, disabled: isReordering });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
   };
 
@@ -531,13 +570,15 @@ export function MenuManager({
             id={dndContextId}
             sensors={sensors}
             collisionDetection={closestCenter}
+            modifiers={MENU_DND_MODIFIERS}
+            autoScroll={MENU_DND_AUTO_SCROLL}
             onDragEnd={handleDragEnd}
           >
             <SortableContext
               items={menus.map((item) => item.id)}
               strategy={verticalListSortingStrategy}
             >
-              <div className="space-y-2.5">
+              <div data-dnd-list-container className="space-y-2.5">
                 {menus.map((menu) => (
                   <SortableMenuRow
                     key={menu.id}
