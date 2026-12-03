@@ -1,4 +1,5 @@
 import { CategoryService } from "@/application/services/category.service";
+import { DashboardService } from "@/application/services/dashboard.service";
 import { MenuService } from "@/application/services/menu.service";
 import { ProductService } from "@/application/services/product.service";
 import { PublicQrService } from "@/application/services/public-qr.service";
@@ -32,6 +33,7 @@ interface InfrastructureInstances {
   categoryService?: CategoryService;
   productService?: ProductService;
   publicQrService?: PublicQrService;
+  dashboardService?: DashboardService;
 }
 
 const instances: InfrastructureInstances = {};
@@ -153,6 +155,19 @@ export function getPublicQrService(): PublicQrService {
   return instances.publicQrService;
 }
 
+export function getDashboardService(): DashboardService {
+  if (!instances.dashboardService) {
+    instances.dashboardService = new DashboardService(
+      getRestaurantRepository(),
+      getMenuRepository(),
+      getCategoryRepository(),
+      getProductRepository(),
+      getSubscriptionService(),
+    );
+  }
+  return instances.dashboardService;
+}
+
 export const container = {
   get restaurantRepository(): IRestaurantRepository {
     return getRestaurantRepository();
@@ -189,5 +204,8 @@ export const container = {
   },
   get publicQrService(): PublicQrService {
     return getPublicQrService();
+  },
+  get dashboardService(): DashboardService {
+    return getDashboardService();
   },
 };
