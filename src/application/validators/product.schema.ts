@@ -55,56 +55,6 @@ export const priceVariationSchema = z.object({
   isDefault: z.boolean().default(false),
 });
 
-export const productOptionItemSchema = z.object({
-  id: z
-    .string()
-    .trim()
-    .min(1, "Seçenek kimliği zorunludur.")
-    .max(80, "Seçenek kimliği en fazla 80 karakter olabilir."),
-  name: z
-    .string()
-    .trim()
-    .min(1, "Seçenek adı zorunludur.")
-    .max(60, "Seçenek adı en fazla 60 karakter olabilir."),
-  priceDelta: z
-    .number({ error: "Geçerli bir ek fiyat girin." })
-    .finite("Geçerli bir ek fiyat girin.")
-    .min(0, "Ek fiyat 0 veya daha büyük olmalıdır."),
-  isAvailable: z.boolean().default(true),
-});
-
-export const productOptionGroupSchema = z
-  .object({
-    id: z
-      .string()
-      .trim()
-      .min(1, "Grup kimliği zorunludur.")
-      .max(80, "Grup kimliği en fazla 80 karakter olabilir."),
-    name: z
-      .string()
-      .trim()
-      .min(1, "Opsiyon grubu adı zorunludur.")
-      .max(80, "Opsiyon grubu adı en fazla 80 karakter olabilir."),
-    selectionType: z.enum(["single", "multiple"], {
-      error: "Geçerli bir seçim türü seçin.",
-    }),
-    isRequired: z.boolean().default(false),
-    maxSelections: z
-      .number({ error: "Maksimum seçim tam sayı olmalıdır." })
-      .int("Maksimum seçim tam sayı olmalıdır.")
-      .min(1, "Maksimum seçim en az 1 olmalıdır.")
-      .nullable()
-      .default(null),
-    options: z
-      .array(productOptionItemSchema)
-      .min(1, "Her opsiyon grubunda en az 1 seçenek bulunmalıdır.")
-      .max(30, "Bir grupta en fazla 30 seçenek bulunabilir."),
-  })
-  .transform((group) => ({
-    ...group,
-    maxSelections: group.selectionType === "single" ? null : group.maxSelections,
-  }));
-
 const variationsListSchema = z
   .array(priceVariationSchema)
   .max(20, "En fazla 20 fiyat varyasyonu ekleyebilirsiniz.")
@@ -112,10 +62,6 @@ const variationsListSchema = z
     (items) => items.filter((item) => item.isDefault).length <= 1,
     "En fazla 1 varsayılan fiyat varyasyonu seçilebilir.",
   );
-
-const optionGroupsListSchema = z
-  .array(productOptionGroupSchema)
-  .max(15, "En fazla 15 opsiyon grubu ekleyebilirsiniz.");
 
 const baseProductFields = {
   name: z
@@ -134,7 +80,6 @@ const baseProductFields = {
     .finite("Geçerli bir fiyat girin.")
     .min(0, "Fiyat 0 veya daha büyük olmalıdır."),
   variations: variationsListSchema.optional().default([]),
-  optionGroups: optionGroupsListSchema.optional().default([]),
   allergenKeys: z
     .array(allergenKeySchema)
     .optional()

@@ -12,6 +12,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { CopyQrLinkButton } from "@/components/dashboard/copy-qr-link-button";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -102,32 +103,32 @@ async function DashboardOverviewContent({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {restaurant.name}
-            </h1>
-            <Badge variant={restaurant.isActive ? "default" : "secondary"}>
-              {restaurant.isActive ? tr.common.active : tr.common.inactive}
-            </Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {restaurant.description ||
-              "Restoranınızın temel yönetim merkezi. Aşağıdaki adımlarla menünüzü yayına hazırlayabilirsiniz."}
-          </p>
-        </div>
-
-        <Link
-          href={publicQrPath}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-        >
-          <span>{tr.dashboard.openQrPreview}</span>
-          <ExternalLink className="size-3.5" />
-        </Link>
-      </div>
+      <PageHeader
+        title={restaurant.name}
+        description={
+          restaurant.description ||
+          "Restoranınızın temel yönetim merkezi. Aşağıdaki adımlarla menünüzü yayına hazırlayabilirsiniz."
+        }
+        badge={
+          <Badge variant={restaurant.isActive ? "default" : "secondary"}>
+            {restaurant.isActive ? tr.common.active : tr.common.inactive}
+          </Badge>
+        }
+        actions={
+          <Link
+            href={publicQrPath}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "shadow-none",
+            )}
+          >
+            <span>{tr.dashboard.openQrPreview}</span>
+            <ExternalLink className="size-3.5" />
+          </Link>
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card className="border border-border ring-0 shadow-none md:col-span-2">

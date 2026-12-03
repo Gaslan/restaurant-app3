@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -133,14 +134,10 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {tr.qr.centerTitle}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {tr.qr.centerDescription}
-        </p>
-      </div>
+      <PageHeader
+        title={tr.qr.centerTitle}
+        description={tr.qr.centerDescription}
+      />
 
       {!restaurant.isActive ? (
         <div

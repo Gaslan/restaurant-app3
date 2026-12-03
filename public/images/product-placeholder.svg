@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" fill="none">
+  <defs>
+    <linearGradient id="bg-stone" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#efeae2" />
+      <stop offset="100%" stop-color="#e0d9ce" />
+    </linearGradient>
+    <radialGradient id="center-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(400 300) rotate(90) scale(260 280)">
+      <stop offset="0%" stop-color="#f8f5f0" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#f8f5f0" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bg-stone)" />
+  <rect width="800" height="600" fill="url(#center-glow)" />
+
+  <!-- Minimal ceramic plate rings centered within safe square crop zone -->
+  <circle cx="400" cy="300" r="154" fill="#f7f4ee" fill-opacity="0.55" stroke="#bfb7ab" stroke-width="2.5" />
+  <circle cx="400" cy="300" r="118" stroke="#cbc3b7" stroke-width="1.75" stroke-dasharray="4 6" />
+  <circle cx="400" cy="300" r="96" stroke="#cbc3b7" stroke-width="1.25" />
+
+  <!-- Clean fork & knife emblem -->
+  <g stroke="#7e756a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Fork (left) -->
+    <path d="M366 244V282C366 294 374 302 382 302C390 302 398 294 398 282V244" />
+    <path d="M382 244V356" />
+    <!-- Knife (right) -->
+    <path d="M428 244C440 244 446 258 446 278C446 292 438 302 428 306V356" />
+    <path d="M428 244V306" />
+  </g>
+</svg>

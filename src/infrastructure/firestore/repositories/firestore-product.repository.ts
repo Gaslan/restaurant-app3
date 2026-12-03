@@ -71,7 +71,6 @@ export class FirestoreProductRepository implements IProductRepository {
       price: input.price,
       image: input.image ?? null,
       variations: input.variations ?? [],
-      optionGroups: input.optionGroups ?? [],
       allergenKeys: input.allergenKeys ?? [],
       dietaryKeys: input.dietaryKeys ?? [],
       tagKeys: input.tagKeys ?? [],

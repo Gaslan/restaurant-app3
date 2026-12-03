@@ -6,7 +6,6 @@ import type {
   Menu,
   PriceVariation,
   Product,
-  ProductOptionGroup,
   ProductTagKey,
   Restaurant,
   RestaurantBranding,
@@ -55,7 +54,6 @@ export interface PublicProductDto {
   price: number;
   imageUrl: string | null;
   variations: PriceVariation[];
-  optionGroups: ProductOptionGroup[];
   allergenKeys: AllergenKey[];
   dietaryKeys: DietaryNoticeKey[];
   tagKeys: ProductTagKey[];
@@ -139,19 +137,6 @@ function toPublicProductDto(product: Product): PublicProductDto {
       label: variation.label,
       price: variation.price,
       isDefault: variation.isDefault,
-    })),
-    optionGroups: product.optionGroups.map((group) => ({
-      id: group.id,
-      name: group.name,
-      selectionType: group.selectionType,
-      isRequired: group.isRequired,
-      maxSelections: group.maxSelections,
-      options: group.options.map((option) => ({
-        id: option.id,
-        name: option.name,
-        priceDelta: option.priceDelta,
-        isAvailable: option.isAvailable,
-      })),
     })),
     allergenKeys: [...product.allergenKeys],
     dietaryKeys: [...product.dietaryKeys],

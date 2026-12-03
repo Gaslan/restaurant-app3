@@ -51,6 +51,8 @@ import {
 import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
 
+export const PRODUCT_PLACEHOLDER_IMAGE = "/images/product-placeholder.svg";
+
 const TAG_ICON_MAP: Record<ProductTagKey, LucideIcon> = {
   best_seller: Flame,
   chefs_choice: ChefHat,
@@ -144,16 +146,6 @@ function getDisplayPriceInfo(product: PublicProductDto): {
   return { amount: minPrice, hasStartingPrefix: true };
 }
 
-function formatOptionPriceDelta(delta: number, currency: CurrencyCode): string {
-  if (delta === 0) {
-    return tr.qr.freePrice;
-  }
-  if (delta > 0) {
-    return `+${formatPrice(delta, currency)}`;
-  }
-  return formatPrice(delta, currency);
-}
-
 function ProductDetailBody({
   product,
   categoryName,
@@ -205,7 +197,7 @@ function ProductDetailBody({
               {categoryName}
             </p>
           ) : null}
-          <h3 className="text-[22px] font-bold leading-tight tracking-tight text-[var(--brand-fg)]">
+          <h3 className="text-[22px] font-bold leading-tight tracking-tight text-(--brand-fg)">
             {product.name}
           </h3>
         </div>
@@ -226,8 +218,8 @@ function ProductDetailBody({
               className={cn(
                 "text-2xl font-extrabold leading-none tracking-tight tabular-nums",
                 product.isSoldOut
-                  ? "text-[var(--brand-muted-fg)]"
-                  : "text-[var(--brand-fg)]",
+                  ? "text-(--brand-muted-fg)"
+                  : "text-(--brand-fg)",
               )}
             >
               {formattedAmount}
@@ -254,14 +246,14 @@ function ProductDetailBody({
           {highlightTiles.map(({ id, label, Icon, tone }) => (
             <div
               key={id}
-              className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1.5 text-center"
+              className="flex w-18 shrink-0 flex-col items-center gap-1.5 text-center"
             >
               <div
                 className={cn(
                   "flex size-11 items-center justify-center rounded-2xl border",
                   tone === "dietary"
                     ? "border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                    : "border-[var(--brand-border)] bg-[var(--brand-surface-subtle)] text-[var(--brand-primary)]",
+                    : "border-(--brand-border) bg-(--brand-surface-subtle) text-(--brand-primary)",
                 )}
               >
                 <Icon className="size-5" />
@@ -279,7 +271,7 @@ function ProductDetailBody({
 
       {product.description ? (
         <section className="space-y-1.5">
-          <h4 className="text-base font-bold tracking-tight text-[var(--brand-fg)]">
+          <h4 className="text-base font-bold tracking-tight text-(--brand-fg)">
             {tr.qr.descriptionTitle}
           </h4>
           <p
@@ -293,7 +285,7 @@ function ProductDetailBody({
 
       {product.variations.length > 0 ? (
         <section className="space-y-2.5">
-          <h4 className="text-sm font-semibold tracking-tight text-[var(--brand-fg)]">
+          <h4 className="text-sm font-semibold tracking-tight text-(--brand-fg)">
             {tr.product.variations}
           </h4>
           <div
@@ -310,7 +302,7 @@ function ProductDetailBody({
                 style={{ borderColor: "var(--brand-border)" }}
               >
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-[var(--brand-fg)]">
+                  <span className="font-medium text-(--brand-fg)">
                     {variation.label}
                   </span>
                   {variation.isDefault ? (
@@ -319,103 +311,9 @@ function ProductDetailBody({
                     </Badge>
                   ) : null}
                 </div>
-                <span className="font-semibold tabular-nums text-[var(--brand-fg)]">
+                <span className="font-semibold tabular-nums text-(--brand-fg)">
                   {formatPrice(variation.price, currency)}
                 </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {product.optionGroups.length > 0 ? (
-        <section className="space-y-3">
-          <h4 className="text-sm font-semibold tracking-tight text-[var(--brand-fg)]">
-            {tr.product.optionGroups}
-          </h4>
-          <div className="space-y-3">
-            {product.optionGroups.map((group) => (
-              <div
-                key={group.id}
-                className="overflow-hidden rounded-xl border"
-                style={{
-                  borderColor: "var(--brand-border)",
-                  backgroundColor: "var(--brand-surface-subtle)",
-                }}
-              >
-                <div
-                  className="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5"
-                  style={{
-                    borderColor: "var(--brand-border)",
-                    backgroundColor: "var(--brand-surface)",
-                  }}
-                >
-                  <span className="text-sm font-semibold text-[var(--brand-fg)]">
-                    {group.name}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge
-                      variant={group.isRequired ? "default" : "outline"}
-                      className="text-[11px]"
-                    >
-                      {group.isRequired
-                        ? tr.qr.requiredBadge
-                        : tr.qr.optionalBadge}
-                    </Badge>
-                    <Badge variant="secondary" className="text-[11px]">
-                      {group.selectionType === "single"
-                        ? tr.product.selectionSingle
-                        : tr.product.selectionMultiple}
-                    </Badge>
-                    {group.selectionType === "multiple" &&
-                    group.maxSelections ? (
-                      <Badge variant="outline" className="text-[11px] tabular-nums">
-                        En fazla {group.maxSelections}
-                      </Badge>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div
-                  className="divide-y"
-                  style={{ borderColor: "var(--brand-border)" }}
-                >
-                  {group.options.map((option) => (
-                    <div
-                      key={option.id}
-                      className={cn(
-                        "flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm",
-                        !option.isAvailable ? "opacity-55" : "",
-                      )}
-                      style={{ borderColor: "var(--brand-border)" }}
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={cn(
-                            "text-[var(--brand-fg)]",
-                            !option.isAvailable ? "line-through" : "",
-                          )}
-                        >
-                          {option.name}
-                        </span>
-                        {!option.isAvailable ? (
-                          <span
-                            className="text-xs"
-                            style={{ color: "var(--brand-muted-fg)" }}
-                          >
-                            ({tr.qr.unavailableOption})
-                          </span>
-                        ) : null}
-                      </div>
-                      <span
-                        className="shrink-0 font-medium tabular-nums"
-                        style={{ color: "var(--brand-muted-fg)" }}
-                      >
-                        {formatOptionPriceDelta(option.priceDelta, currency)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
               </div>
             ))}
           </div>
@@ -468,6 +366,8 @@ export function ProductDetailViewer({
   const brandStyle = buildBrandCssVariables(
     branding ?? DEFAULT_RESTAURANT_BRANDING,
   );
+  const productImageSrc = product?.imageUrl || PRODUCT_PLACEHOLDER_IMAGE;
+  const isPlaceholderImage = !product?.imageUrl;
 
   if (isDesktop) {
     return (
@@ -484,7 +384,7 @@ export function ProductDetailViewer({
             ...brandStyle,
             borderColor: "var(--brand-border)",
           }}
-          className="max-h-[88vh] gap-0 overflow-y-auto rounded-3xl border bg-[var(--brand-bg)] p-0 text-[var(--brand-fg)] ring-0 sm:max-w-lg"
+          className="max-h-[88vh] gap-0 overflow-y-auto rounded-3xl border bg-(--brand-bg) p-0 text-(--brand-fg) ring-0 sm:max-w-lg"
         >
           <DialogTitle className="sr-only">
             {product?.name ?? tr.qr.productDetailTitle}
@@ -495,43 +395,27 @@ export function ProductDetailViewer({
 
           {product ? (
             <div>
-              {product.imageUrl ? (
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--brand-surface-subtle)]">
-                  <Image
-                    src={product.imageUrl}
-                    alt={product.name}
-                    fill
-                    sizes="512px"
-                    className={cn(
-                      "object-cover",
-                      product.isSoldOut ? "opacity-65 grayscale-[30%]" : "",
-                    )}
-                  />
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label={tr.common.close}
-                    className="absolute top-4 right-4 z-10 flex size-9 items-center justify-center rounded-full bg-white/90 text-zinc-900 shadow-sm backdrop-blur-md transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
-                  >
-                    <X className="size-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center justify-end px-6 pt-5 pb-1">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label={tr.common.close}
-                    className="flex size-8 items-center justify-center rounded-full border transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
-                    style={{
-                      borderColor: "var(--brand-border)",
-                      backgroundColor: "var(--brand-surface)",
-                    }}
-                  >
-                    <X className="size-4" />
-                  </button>
-                </div>
-              )}
+              <div className="relative aspect-16/10 w-full overflow-hidden bg-(--brand-surface-subtle)">
+                <Image
+                  src={productImageSrc}
+                  alt={product.name}
+                  fill
+                  sizes="512px"
+                  unoptimized={isPlaceholderImage}
+                  className={cn(
+                    "object-cover",
+                    product.isSoldOut ? "opacity-65 grayscale-30" : "",
+                  )}
+                />
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={tr.common.close}
+                  className="absolute top-4 right-4 z-10 flex size-9 items-center justify-center rounded-full bg-white/90 text-zinc-900 shadow-sm ring-1 ring-black/5 backdrop-blur-md transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
 
               <div className="p-6">
                 <ProductDetailBody
@@ -559,7 +443,7 @@ export function ProductDetailViewer({
         showCloseButton={false}
         showOverlay={false}
         style={brandStyle}
-        className="fixed inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-[var(--brand-bg)] p-0 text-[var(--brand-fg)] ring-0 duration-200 sm:max-w-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-open:zoom-in-100 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4 data-closed:zoom-out-100"
+        className="fixed inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-(--brand-bg) p-0 text-(--brand-fg) ring-0 duration-200 sm:max-w-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-open:zoom-in-100 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4 data-closed:zoom-out-100"
       >
         <DialogTitle className="sr-only">
           {product?.name ?? tr.qr.productDetailTitle}
@@ -570,52 +454,36 @@ export function ProductDetailViewer({
 
         {product ? (
           <div className="flex-1 overflow-y-auto overscroll-contain">
-            {product.imageUrl ? (
-              <div className="px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-                <div
-                  className="relative aspect-[1/0.92] max-h-[46dvh] w-full overflow-hidden rounded-[28px]"
-                  style={{ backgroundColor: "var(--brand-surface-subtle)" }}
-                >
-                  <Image
-                    src={product.imageUrl}
-                    alt={product.name}
-                    fill
-                    priority
-                    sizes="100vw"
-                    className={cn(
-                      "object-cover",
-                      product.isSoldOut ? "opacity-65 grayscale-[30%]" : "",
-                    )}
-                  />
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/20 to-transparent" />
-                  <div className="absolute inset-x-0 top-0 z-10 flex items-center p-3.5">
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      aria-label={tr.common.back}
-                      className="flex size-11 items-center justify-center rounded-full bg-white/92 text-zinc-900 shadow-sm backdrop-blur-md transition-transform active:scale-95 focus-visible:ring-2 focus-visible:outline-none"
-                    >
-                      <ArrowLeft className="size-5" />
-                    </button>
-                  </div>
+            <div className="px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+              <div
+                className="relative aspect-[1/0.92] max-h-[46dvh] w-full overflow-hidden rounded-[28px]"
+                style={{ backgroundColor: "var(--brand-surface-subtle)" }}
+              >
+                <Image
+                  src={productImageSrc}
+                  alt={product.name}
+                  fill
+                  priority
+                  sizes="100vw"
+                  unoptimized={isPlaceholderImage}
+                  className={cn(
+                    "object-cover",
+                    product.isSoldOut ? "opacity-65 grayscale-30" : "",
+                  )}
+                />
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-black/20 to-transparent" />
+                <div className="absolute inset-x-0 top-0 z-10 flex items-center p-3.5">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label={tr.common.back}
+                    className="flex size-11 items-center justify-center rounded-full bg-white/92 text-zinc-900 shadow-sm ring-1 ring-black/5 backdrop-blur-md transition-transform active:scale-95 focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    <ArrowLeft className="size-5" />
+                  </button>
                 </div>
               </div>
-            ) : (
-              <div className="flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={tr.common.back}
-                  className="flex size-10 items-center justify-center rounded-full border transition-transform active:scale-95 focus-visible:ring-2 focus-visible:outline-none"
-                  style={{
-                    borderColor: "var(--brand-border)",
-                    backgroundColor: "var(--brand-surface)",
-                  }}
-                >
-                  <ArrowLeft className="size-5" />
-                </button>
-              </div>
-            )}
+            </div>
 
             <div className="px-5 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
               <ProductDetailBody

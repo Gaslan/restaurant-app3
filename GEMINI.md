@@ -154,3 +154,9 @@ Her fazda ve her görevde aşağıdaki kurallara kesinlikle uy:
    - `npm run lint` (ESLint kontrolü)
    - `npm run build` (Next.js 16 üretim derleme doğrulaması)
 5. **Kısa Özet Raporu:** Faz bitiminde yalnızca oluşturulan/değiştirilen dosyaları, doğrulama komutlarının çıktısını ve varsa sonraki faz için gereken `.env` veya manuel Firebase indeks adımlarını raporla.
+
+---
+
+## 9. Tasarım Sistemi Referansı (`DESIGN.md`)
+- Tüm arayüz, sayfa düzeni, renk token'ı, tipografi ve bileşen kararlarında proje kökündeki **`DESIGN.md`** dosyası zorunlu bağlayıcı referanstır.
+- Yeni bir sayfa veya bileşen yazmadan önce `DESIGN.md` dosyasını oku; sıfır gölge, sıfır gradyan, `1px` kenarlık, yalnızca semantik shadcn token'ları, `sidebar-08` inset panel düzeni, `<PageHeader />` / `<EmptyState />` kullanımı ve QR menü editöryal tasarım kurallarından sapma.

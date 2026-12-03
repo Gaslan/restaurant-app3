@@ -242,14 +242,14 @@ export const tr = {
   product: {
     title: "Ürünler",
     subtitle:
-      "Bu kategori altındaki ürünleri düzenleyin, fiyat varyasyonları, ek opsiyonlar ve alerjen bilgilerini yönetip sürükleyerek sıralayın.",
+      "Bu kategori altındaki ürünleri düzenleyin, fiyat varyasyonları ve alerjen bilgilerini yönetip sürükleyerek sıralayın.",
     emptyTitle: "Bu kategoride ürün bulunmuyor",
     emptyDescription:
-      "Müşterilerinize sunmak için ilk ürününüzü ekleyin. Ürünlere görsel, porsiyon varyasyonu, ek opsiyon grubu ve TGK alerjen bilgisi tanımlayabilirsiniz.",
+      "Müşterilerinize sunmak için ilk ürününüzü ekleyin. Ürünlere görsel, porsiyon varyasyonu ve TGK alerjen bilgisi tanımlayabilirsiniz.",
     createButton: "Yeni Ürün Ekle",
     newPageTitle: "Yeni Ürün Oluştur",
     newPageDescription:
-      "Ürün bilgilerini, fiyatını, porsiyon varyasyonlarını, ek opsiyonlarını ve alerjen bildirimlerini tanımlayın.",
+      "Ürün bilgilerini, fiyatını, porsiyon varyasyonlarını ve alerjen bildirimlerini tanımlayın.",
     editPageTitle: "Ürünü Düzenle",
     editPageDescription:
       "Ürün detaylarını, varyasyon fiyatlarını, stok durumunu ve etiketlerini güncelleyin.",
@@ -291,25 +291,6 @@ export const tr = {
     variationSyncedBanner: "Senkronize Temel Fiyat:",
     variationSyncedNote:
       "Varsayılan seçilen varyasyonun (seçili değilse en düşük fiyatlı varyasyonun) tutarı temel fiyat olarak kaydedilir.",
-    optionGroups: "Ek Opsiyon Grupları",
-    optionGroupsDescription:
-      "Pişirme derecesi, sos seçimi veya ekstra malzemeler gibi tekli ya da çoklu seçilebilir gruplar oluşturun.",
-    addOptionGroup: "Opsiyon Grubu Ekle",
-    optionGroupsEmpty:
-      "Henüz ek opsiyon grubu eklenmedi. Müşteriye ek seçim sunmak isterseniz yeni bir grup ekleyin.",
-    optionGroupName: "Grup Adı",
-    optionGroupNamePlaceholder: "Örn. Pişirme Derecesi, Ekstra Malzemeler",
-    selectionTypeLabel: "Seçim Türü",
-    selectionSingle: "Tekli Seçim",
-    selectionMultiple: "Çoklu Seçim",
-    requiredLabel: "Zorunlu Seçim",
-    maxSelectionsLabel: "Maksimum Seçim",
-    maxSelectionsPlaceholder: "Sınırsız",
-    optionsListLabel: "Grup Seçenekleri",
-    addOptionItem: "Seçenek Ekle",
-    optionItemName: "Seçenek Adı",
-    optionItemNamePlaceholder: "Örn. Orta Pişmiş, Ekstra Peynir",
-    optionItemPriceDelta: "Ek Fiyat",
     catalogSectionTitle: "Alerjenler, Beslenme Bilgisi ve Etiketler",
     catalogSectionDescription:
       "Türk Gıda Kodeksi 14 zorunlu alerjen maddesi ve standart menü etiketleri yalnızca sistem kataloğundan seçilir.",
@@ -322,7 +303,7 @@ export const tr = {
     dragHandleLabel: "Ürünü sürükleyerek sırala",
     deleteTitle: "Ürünü Sil",
     deleteDescription:
-      "ürününü silmek üzeresiniz. Bu işlem geri alınamaz; ürüne ait tüm varyasyonlar, opsiyonlar ve yüklenmiş görsel kalıcı olarak silinir.",
+      "ürününü silmek üzeresiniz. Bu işlem geri alınamaz; ürüne ait tüm varyasyonlar ve yüklenmiş görsel kalıcı olarak silinir.",
     deleteConfirm: "Evet, Ürünü Sil",
     createdSuccess: "Ürün oluşturuldu.",
     updatedSuccess: "Ürün güncellendi.",
@@ -341,7 +322,7 @@ export const tr = {
       "Seçili kategori altına ürün bilgilerini, fiyatını, varyasyonlarını ve alerjenlerini ekleyin.",
     dialogEditTitle: "Ürünü Düzenle",
     dialogEditDescription:
-      "Ürün detaylarını, kategorisini, fiyatını ve opsiyonlarını güncelleyin.",
+      "Ürün detaylarını, kategorisini, fiyatını, varyasyonlarını ve alerjenlerini güncelleyin.",
   },
   menuContent: {
     subtitle:
@@ -419,10 +400,6 @@ export const tr = {
     allergenWarningTitle: "Alerjen Uyarısı (TGK)",
     allergenWarningHint:
       "Bu ürün Türk Gıda Kodeksi kapsamındaki aşağıdaki alerjenleri içermektedir:",
-    requiredBadge: "Zorunlu",
-    optionalBadge: "İsteğe Bağlı",
-    freePrice: "Ücretsiz",
-    unavailableOption: "Mevcut değil",
     soldOutNotice: "Bu ürün şu anda tükendi.",
     productDetailTitle: "Ürün Detayı",
     descriptionTitle: "Açıklama",

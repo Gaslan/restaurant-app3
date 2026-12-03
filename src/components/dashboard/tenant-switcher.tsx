@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
 import type { ImageAsset, Restaurant } from "@/core/domain";
 import { tr } from "@/lib/i18n/tr";
 
@@ -47,7 +48,7 @@ export function RestaurantLogoAvatar({
   if (restaurant.logo?.url) {
     return (
       <span
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background ${sizeClass}`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-background ${sizeClass}`}
       >
         <Image
           src={restaurant.logo.url}
@@ -79,6 +80,7 @@ export function TenantSwitcher({
   onNavigate,
 }: TenantSwitcherProps) {
   const router = useRouter();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   if (restaurants.length <= 1) {
     return null;
@@ -88,15 +90,22 @@ export function TenantSwitcher({
     restaurants.find((item) => item.id === activeRestaurantId) ??
     restaurants[0];
 
-  function handleSelectRestaurant(targetId: string) {
+  function closeNavigation() {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
     onNavigate?.();
+  }
+
+  function handleSelectRestaurant(targetId: string) {
+    closeNavigation();
     if (targetId !== activeRestaurantId) {
       router.push(`/dashboard/${targetId}`);
     }
   }
 
   function handleBottomAction() {
-    onNavigate?.();
+    closeNavigation();
     if (canCreateMore) {
       router.push(`/dashboard/${activeRestaurantId}/restaurants/new`);
     } else {
@@ -106,22 +115,33 @@ export function TenantSwitcher({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center justify-between gap-2.5 rounded-lg border border-border bg-background px-2.5 py-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <RestaurantLogoAvatar restaurant={activeRestaurant} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-foreground">
-              {activeRestaurant.name}
-            </p>
-            <p className="truncate font-mono text-xs text-muted-foreground">
-              /qr/{activeRestaurant.slug}
-            </p>
-          </div>
+      <DropdownMenuTrigger
+        render={
+          <SidebarMenuButton
+            size="lg"
+            tooltip={activeRestaurant.name}
+            className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
+          />
+        }
+      >
+        <RestaurantLogoAvatar restaurant={activeRestaurant} sizeClass="size-8" />
+        <div className="grid flex-1 text-left text-sm leading-tight">
+          <span className="truncate font-semibold text-sidebar-foreground">
+            {activeRestaurant.name}
+          </span>
+          <span className="truncate font-mono text-xs text-muted-foreground">
+            /qr/{activeRestaurant.slug}
+          </span>
         </div>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+        <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="start" className="w-60">
+      <DropdownMenuContent
+        align="start"
+        side={isMobile ? "bottom" : "right"}
+        sideOffset={4}
+        className="w-60 rounded-lg border border-border ring-0 shadow-none"
+      >
         <DropdownMenuGroup>
           <DropdownMenuLabel>{tr.dashboard.switchRestaurant}</DropdownMenuLabel>
           <DropdownMenuSeparator />

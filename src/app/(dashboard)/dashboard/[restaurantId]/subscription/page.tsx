@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -73,30 +74,25 @@ async function SubscriptionPageContent({
   const basePath = `/dashboard/${activeRestaurant.id}`;
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {tr.subscription.title}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {tr.subscription.description}
-          </p>
-        </div>
-
-        {canCreateRestaurant ? (
-          <Link
-            href={`${basePath}/restaurants/new`}
-            className={cn(
-              buttonVariants({ variant: "default", size: "default" }),
-              "w-full gap-2 sm:w-auto",
-            )}
-          >
-            <Plus className="size-4" />
-            <span>{tr.subscription.addRestaurantCta}</span>
-          </Link>
-        ) : null}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title={tr.subscription.title}
+        description={tr.subscription.description}
+        actions={
+          canCreateRestaurant ? (
+            <Link
+              href={`${basePath}/restaurants/new`}
+              className={cn(
+                buttonVariants({ variant: "default", size: "default" }),
+                "w-full gap-2 sm:w-auto",
+              )}
+            >
+              <Plus className="size-4" />
+              <span>{tr.subscription.addRestaurantCta}</span>
+            </Link>
+          ) : undefined
+        }
+      />
 
       <Card className="border border-border ring-0 shadow-none">
         <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">

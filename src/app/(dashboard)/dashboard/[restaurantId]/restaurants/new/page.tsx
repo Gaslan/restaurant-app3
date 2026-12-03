@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CreditCard, ShieldAlert } from "lucide-react";
 import { OnboardingForm } from "@/components/dashboard/onboarding-form";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -51,28 +52,28 @@ async function NewRestaurantContent({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
+      <PageHeader
+        title={tr.newRestaurant.title}
+        description={tr.newRestaurant.description}
+        badge={
+          <Badge variant="outline" className="w-fit shrink-0 px-2.5 py-0.5 text-xs tabular-nums">
+            {planName}: {summary.usedRestaurants} /{" "}
+            {summary.subscription.maxRestaurants} Restoran
+          </Badge>
+        }
+        actions={
           <Link
             href={basePath}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "gap-1.5 shadow-none",
+            )}
           >
             <ArrowLeft className="size-3.5" />
             <span>{tr.newRestaurant.backToDashboard}</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {tr.newRestaurant.title}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {tr.newRestaurant.description}
-          </p>
-        </div>
-
-        <Badge variant="outline" className="w-fit shrink-0 px-3 py-1 text-xs tabular-nums">
-          {planName}: {summary.usedRestaurants} /{" "}
-          {summary.subscription.maxRestaurants} Restoran
-        </Badge>
-      </div>
+        }
+      />
 
       {!summary.canCreateRestaurant ? (
         <Card className="max-w-xl border border-amber-500/40 bg-amber-500/5 ring-0 shadow-none">

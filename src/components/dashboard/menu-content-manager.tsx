@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
 import {
   AutoScrollActivator,
   closestCenter,
@@ -26,7 +25,6 @@ import {
 } from "@dnd-kit/sortable";
 import { generateKeyBetween } from "fractional-indexing";
 import {
-  ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   FolderOpen,
@@ -49,6 +47,7 @@ import {
   toggleProductActiveAction,
   toggleProductSoldOutAction,
 } from "@/actions/product.actions";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { ImageUploadField } from "@/components/dashboard/image-upload-field";
 import {
   CategoryDragOverlayCard,
@@ -57,6 +56,7 @@ import {
   toCategoryDragId,
   type DragItemData,
 } from "@/components/dashboard/menu-content-items";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { ProductFormDialog } from "@/components/dashboard/product-form-dialog";
 import {
   AlertDialog,
@@ -68,8 +68,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -1215,67 +1215,33 @@ export function MenuContentManager({
     STATUS_FILTER_OPTIONS[0];
 
   return (
-    <div className="space-y-5">
-      {/* Top Bar */}
-      <div className="space-y-2.5 border-b border-border/70 pb-4">
-        <nav
-          aria-label="İçerik Haritası"
-          className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
-        >
-          <Link
-            href={`/dashboard/${restaurantId}/menus`}
-            className="font-medium transition-colors hover:text-foreground"
-          >
-            {tr.menu.title}
-          </Link>
-          <ChevronRight className="size-3 shrink-0" />
-          <span className="truncate font-medium text-foreground">
-            {menu.name}
-          </span>
-        </nav>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                {menu.name}
-              </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    menu.isActive ? "bg-emerald-500" : "bg-muted-foreground/60",
-                  )}
-                />
-                <span>
-                  {menu.isActive
-                    ? tr.menu.statusActive
-                    : tr.menu.statusInactive}
-                </span>
+    <div className="space-y-6">
+      <PageHeader
+        title={menu.name}
+        description={menu.description || undefined}
+        badge={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={menu.isActive ? "default" : "secondary"}>
+              {menu.isActive ? tr.menu.statusActive : tr.menu.statusInactive}
+            </Badge>
+            {categories.length > 0 ? (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {activeCategoriesCount} / {categories.length}{" "}
+                {tr.category.title.toLowerCase()}, {totalProductsCount}{" "}
+                {tr.menuContent.productsCountSuffix}
               </span>
-              {categories.length > 0 ? (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {activeCategoriesCount} / {categories.length}{" "}
-                  {tr.category.title.toLowerCase()},{" "}
-                  {totalProductsCount} {tr.menuContent.productsCountSuffix}
-                </span>
-              ) : null}
-            </div>
-            {menu.description ? (
-              <p className="max-w-2xl text-sm text-muted-foreground">
-                {menu.description}
-              </p>
             ) : null}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+        }
+        actions={
+          <>
             {categories.length > 0 ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleToggleCollapseAll}
-                className="gap-1.5 bg-card"
+                className="gap-1.5 shadow-none"
               >
                 {areAllCollapsed ? (
                   <ChevronsUpDown className="size-3.5" />
@@ -1299,32 +1265,26 @@ export function MenuContentManager({
               <Plus className="size-3.5" />
               <span>{tr.category.createButton}</span>
             </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {categories.length === 0 ? (
-        <Card className="border border-dashed border-border ring-0 shadow-none">
-          <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
-            <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <FolderOpen className="size-5" />
-            </span>
-            <h2 className="text-base font-semibold text-foreground">
-              {tr.category.emptyTitle}
-            </h2>
-            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
-              {tr.category.emptyDescription}
-            </p>
+        <EmptyState
+          icon={<FolderOpen className="size-5" />}
+          title={tr.category.emptyTitle}
+          description={tr.category.emptyDescription}
+          action={
             <Button
               type="button"
               onClick={openCreateCategoryDialog}
-              className="mt-5 gap-1.5"
+              className="gap-1.5"
             >
               <Plus className="size-4" />
               <span>{tr.category.createButton}</span>
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       ) : (
         <div className="space-y-4">
           {/* Toolbar: Search + Status Filter */}
@@ -1417,28 +1377,22 @@ export function MenuContentManager({
           ) : null}
 
           {visibleSections.length === 0 ? (
-            <Card className="border border-dashed border-border ring-0 shadow-none">
-              <CardContent className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <Search className="size-4" />
-                </span>
-                <h2 className="text-sm font-semibold text-foreground">
-                  {tr.menuContent.filterNoResultsTitle}
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {tr.menuContent.filterNoResultsDescription}
-                </p>
+            <EmptyState
+              icon={<Search className="size-5" />}
+              title={tr.menuContent.filterNoResultsTitle}
+              description={tr.menuContent.filterNoResultsDescription}
+              action={
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={clearFilters}
-                  className="mt-4"
+                  className="shadow-none"
                 >
                   {tr.menuContent.clearFilters}
                 </Button>
-              </CardContent>
-            </Card>
+              }
+            />
           ) : (
             <DndContext
               id={dndContextId}

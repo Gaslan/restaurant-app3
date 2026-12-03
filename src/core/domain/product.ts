@@ -12,22 +12,6 @@ export interface PriceVariation {
   isDefault: boolean;
 }
 
-export interface ProductOptionItem {
-  id: string;
-  name: string;
-  priceDelta: number;
-  isAvailable: boolean;
-}
-
-export interface ProductOptionGroup {
-  id: string;
-  name: string;
-  selectionType: "single" | "multiple";
-  isRequired: boolean;
-  maxSelections: number | null;
-  options: ProductOptionItem[];
-}
-
 export interface Product extends BaseEntity {
   restaurantId: string;
   menuId: string;
@@ -38,7 +22,6 @@ export interface Product extends BaseEntity {
   price: number;
   image: ImageAsset | null;
   variations: PriceVariation[];
-  optionGroups: ProductOptionGroup[];
   allergenKeys: AllergenKey[];
   dietaryKeys: DietaryNoticeKey[];
   tagKeys: ProductTagKey[];
@@ -58,7 +41,6 @@ export interface CreateProductInput {
   price: number;
   image?: ImageAsset | null;
   variations?: PriceVariation[];
-  optionGroups?: ProductOptionGroup[];
   allergenKeys?: AllergenKey[];
   dietaryKeys?: DietaryNoticeKey[];
   tagKeys?: ProductTagKey[];
@@ -75,7 +57,6 @@ export interface UpdateProductInput {
   price?: number;
   image?: ImageAsset | null;
   variations?: PriceVariation[];
-  optionGroups?: ProductOptionGroup[];
   allergenKeys?: AllergenKey[];
   dietaryKeys?: DietaryNoticeKey[];
   tagKeys?: ProductTagKey[];

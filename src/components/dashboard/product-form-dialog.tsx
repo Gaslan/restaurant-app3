@@ -9,7 +9,6 @@ import {
 } from "@/actions/product.actions";
 import { ImageUploadField } from "@/components/dashboard/image-upload-field";
 import { ProductCatalogSelector } from "@/components/dashboard/product-catalog-selector";
-import { ProductOptionGroupsEditor } from "@/components/dashboard/product-option-groups-editor";
 import { ProductVariationsEditor } from "@/components/dashboard/product-variations-editor";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +38,6 @@ import type {
   ImageAsset,
   PriceVariation,
   Product,
-  ProductOptionGroup,
   ProductTagKey,
 } from "@/core/domain";
 import { getCurrencySymbol } from "@/lib/formatters/currency";
@@ -132,9 +130,6 @@ function ProductFormDialogBody({
   const [variations, setVariations] = useState<PriceVariation[]>(
     initialProduct?.variations ?? [],
   );
-  const [optionGroups, setOptionGroups] = useState<ProductOptionGroup[]>(
-    initialProduct?.optionGroups ?? [],
-  );
   const [allergenKeys, setAllergenKeys] = useState<AllergenKey[]>(
     initialProduct?.allergenKeys ?? [],
   );
@@ -191,7 +186,6 @@ function ProductFormDialogBody({
       image,
       price: effectivePrice,
       variations,
-      optionGroups,
       allergenKeys,
       dietaryKeys,
       tagKeys,
@@ -415,16 +409,6 @@ function ProductFormDialogBody({
             onChange={setVariations}
             disabled={isSaving}
             error={fieldErrors.variations?.[0]}
-          />
-        </div>
-
-        <div className="border-t pt-5">
-          <ProductOptionGroupsEditor
-            optionGroups={optionGroups}
-            currency={currency}
-            onChange={setOptionGroups}
-            disabled={isSaving}
-            error={fieldErrors.optionGroups?.[0]}
           />
         </div>
 

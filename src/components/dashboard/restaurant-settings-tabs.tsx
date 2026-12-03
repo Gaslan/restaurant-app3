@@ -35,6 +35,7 @@ import {
   LocationMapPicker,
   type LocationCoordinates,
 } from "@/components/dashboard/location-map-picker";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -1426,14 +1427,10 @@ export function RestaurantSettingsTabs({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {tr.settings.title}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {tr.settings.description}
-        </p>
-      </div>
+      <PageHeader
+        title={tr.settings.title}
+        description={tr.settings.description}
+      />
 
       <Tabs
         value={activeTab}

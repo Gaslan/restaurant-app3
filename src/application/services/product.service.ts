@@ -5,7 +5,6 @@ import type {
   Menu,
   PriceVariation,
   Product,
-  ProductOptionGroup,
   Restaurant,
 } from "@/core/domain";
 import {
@@ -54,25 +53,6 @@ function normalizeVariations(variations: PriceVariation[]): PriceVariation[] {
       isDefault,
     };
   });
-}
-
-function normalizeOptionGroups(
-  groups: ProductOptionGroup[],
-): ProductOptionGroup[] {
-  return groups.map((group) => ({
-    id: group.id,
-    name: group.name,
-    selectionType: group.selectionType,
-    isRequired: group.isRequired,
-    maxSelections:
-      group.selectionType === "single" ? null : group.maxSelections,
-    options: group.options.map((option) => ({
-      id: option.id,
-      name: option.name,
-      priceDelta: roundPrice(option.priceDelta),
-      isAvailable: option.isAvailable,
-    })),
-  }));
 }
 
 function resolveSynchronizedPrice(
@@ -312,7 +292,6 @@ export class ProductService {
     const sortOrder = generateKeyBetween(lastOrder, null);
 
     const variations = normalizeVariations(parsed.data.variations);
-    const optionGroups = normalizeOptionGroups(parsed.data.optionGroups);
     const synchronizedPrice = resolveSynchronizedPrice(
       parsed.data.price,
       variations,
@@ -328,7 +307,6 @@ export class ProductService {
       price: synchronizedPrice,
       image: parsed.data.image,
       variations,
-      optionGroups,
       allergenKeys: parsed.data.allergenKeys,
       dietaryKeys: parsed.data.dietaryKeys,
       tagKeys: parsed.data.tagKeys,
@@ -375,7 +353,6 @@ export class ProductService {
     );
 
     const variations = normalizeVariations(parsed.data.variations);
-    const optionGroups = normalizeOptionGroups(parsed.data.optionGroups);
     const synchronizedPrice = resolveSynchronizedPrice(
       parsed.data.price,
       variations,
@@ -407,7 +384,6 @@ export class ProductService {
       price: synchronizedPrice,
       image: parsed.data.image,
       variations,
-      optionGroups,
       allergenKeys: parsed.data.allergenKeys,
       dietaryKeys: parsed.data.dietaryKeys,
       tagKeys: parsed.data.tagKeys,

@@ -20,8 +20,6 @@ import {
   type PlanCode,
   type PriceVariation,
   type Product,
-  type ProductOptionGroup,
-  type ProductOptionItem,
   type Restaurant,
   type RestaurantBranding,
   type RestaurantContacts,
@@ -306,62 +304,6 @@ function mapVariations(value: unknown): PriceVariation[] {
   return variations;
 }
 
-function mapOptionItems(value: unknown): ProductOptionItem[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const items: ProductOptionItem[] = [];
-  for (const item of value) {
-    if (!isRecord(item)) {
-      continue;
-    }
-    const id = asString(item.id);
-    const name = asString(item.name) || asString(item.label);
-    if (!id || !name) {
-      continue;
-    }
-    items.push({
-      id,
-      name,
-      priceDelta: asNumber(item.priceDelta, 0),
-      isAvailable: asBoolean(item.isAvailable, true),
-    });
-  }
-  return items;
-}
-
-function mapOptionGroups(value: unknown): ProductOptionGroup[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const groups: ProductOptionGroup[] = [];
-  for (const item of value) {
-    if (!isRecord(item)) {
-      continue;
-    }
-    const id = asString(item.id);
-    const name = asString(item.name);
-    if (!id || !name) {
-      continue;
-    }
-    const selectionType =
-      item.selectionType === "multiple" ? "multiple" : "single";
-    const rawOptions = Array.isArray(item.options) ? item.options : item.items;
-    groups.push({
-      id,
-      name,
-      selectionType,
-      isRequired: asBoolean(item.isRequired, false),
-      maxSelections:
-        selectionType === "single"
-          ? null
-          : asNullableNumber(item.maxSelections),
-      options: mapOptionItems(rawOptions),
-    });
-  }
-  return groups;
-}
-
 export function mapRestaurant(id: string, data: DocumentData): Restaurant {
   const currency = isCurrencyCode(data.currency) ? data.currency : "TRY";
   const translations = mapTranslations(data.translations);
@@ -461,7 +403,6 @@ export function mapProduct(id: string, data: DocumentData): Product {
     price: asNumber(data.price, 0),
     image: mapImageAsset(data.image),
     variations: mapVariations(data.variations),
-    optionGroups: mapOptionGroups(data.optionGroups),
     allergenKeys,
     dietaryKeys,
     tagKeys,

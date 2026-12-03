@@ -9,7 +9,10 @@ import type {
   PublicMenuPageData,
   PublicProductDto,
 } from "@/application/services/public-qr.service";
-import { ProductDetailViewer } from "@/components/qr/product-detail-viewer";
+import {
+  PRODUCT_PLACEHOLDER_IMAGE,
+  ProductDetailViewer,
+} from "@/components/qr/product-detail-viewer";
 import { getRestaurantInitials } from "@/components/qr/qr-brand-provider";
 import { RestaurantInfoSheet } from "@/components/qr/restaurant-info-sheet";
 import { Badge } from "@/components/ui/badge";
@@ -421,6 +424,9 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                       priceInfo.amount,
                       restaurant.currency,
                     );
+                    const productImageSrc =
+                      product.imageUrl || PRODUCT_PLACEHOLDER_IMAGE;
+                    const isPlaceholderImage = !product.imageUrl;
 
                     return (
                       <button
@@ -506,21 +512,26 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                           </div>
                         </div>
 
-                        {product.imageUrl ? (
-                          <div className="relative size-24 shrink-0 self-center overflow-hidden rounded-xl border border-border bg-muted sm:size-28">
-                            <Image
-                              src={product.imageUrl}
-                              alt={product.name}
-                              fill
-                              loading="lazy"
-                              sizes="112px"
-                              className={cn(
-                                "object-cover transition-transform duration-300 group-hover:scale-105",
-                                product.isSoldOut ? "grayscale-45" : "",
-                              )}
-                            />
-                          </div>
-                        ) : null}
+                        <div
+                          className="relative size-24 shrink-0 self-center overflow-hidden rounded-xl border sm:size-28"
+                          style={{
+                            borderColor: "var(--brand-border)",
+                            backgroundColor: "var(--brand-surface-subtle)",
+                          }}
+                        >
+                          <Image
+                            src={productImageSrc}
+                            alt={product.name}
+                            fill
+                            loading="lazy"
+                            sizes="112px"
+                            unoptimized={isPlaceholderImage}
+                            className={cn(
+                              "object-cover transition-transform duration-300 group-hover:scale-105",
+                              product.isSoldOut ? "grayscale-45" : "",
+                            )}
+                          />
+                        </div>
                       </button>
                     );
                   })}

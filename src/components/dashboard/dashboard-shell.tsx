@@ -1,32 +1,56 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
+  ChevronsUpDown,
   CreditCard,
+  ExternalLink,
   LayoutDashboard,
-  Menu,
+  Loader2,
+  LogOut,
   QrCode,
   Store,
   UtensilsCrossed,
-  X,
 } from "lucide-react";
-import { SignOutButton } from "@/components/dashboard/sign-out-button";
+import { toast } from "sonner";
+import { DashboardBreadcrumb } from "@/components/dashboard/dashboard-breadcrumb";
 import {
   RestaurantLogoAvatar,
   TenantSwitcher,
 } from "@/components/dashboard/tenant-switcher";
-import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { buttonVariants } from "@/components/ui/button";
 import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { CurrencyCode, ImageAsset, Restaurant } from "@/core/domain";
+import { authClient } from "@/infrastructure/auth/auth-client";
 import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
 
@@ -64,26 +88,24 @@ function getUserInitials(name: string, email: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-interface SidebarBodyProps {
-  user: DashboardShellUser;
-  activeRestaurant: DashboardShellRestaurant;
-  restaurants: DashboardShellRestaurant[];
-  canCreateMore: boolean;
-  pathname: string;
-  onNavigate?: () => void;
-}
-
-function SidebarBody({
+function DashboardShellInner({
   user,
   activeRestaurant,
   restaurants,
   canCreateMore,
-  pathname,
-  onNavigate,
-}: SidebarBodyProps) {
-  const basePath = `/dashboard/${activeRestaurant.id}`;
+  children,
+}: DashboardShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
-  const navItems = [
+  const basePath = `/dashboard/${activeRestaurant.id}`;
+  const publicQrPath = `/qr/${activeRestaurant.slug}`;
+  const userDisplayName = user.name || "Kullanıcı";
+  const userInitials = getUserInitials(user.name, user.email);
+
+  const managementNavItems = [
     {
       label: tr.dashboard.overview,
       href: basePath,
@@ -108,198 +130,276 @@ function SidebarBody({
       icon: QrCode,
       exact: false,
     },
-    {
-      label: tr.dashboard.subscription,
-      href: `${basePath}/subscription`,
-      icon: CreditCard,
-      exact: false,
-    },
   ] as const;
 
+  const accountSubscriptionHref = `${basePath}/subscription`;
+  const isSubscriptionActive =
+    pathname === accountSubscriptionHref ||
+    pathname.startsWith(`${accountSubscriptionHref}/`);
+
+  function handleNavClick() {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }
+
+  async function handleSignOut() {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+
+    try {
+      const result = await authClient.signOut();
+      if (result?.error) {
+        toast.error(tr.auth.signOutError);
+        setIsSigningOut(false);
+        return;
+      }
+
+      toast.success(tr.auth.signOutSuccess);
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error(tr.auth.signOutError);
+      setIsSigningOut(false);
+    }
+  }
+
   return (
-    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-sidebar-border px-4">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <UtensilsCrossed className="size-4" />
-        </span>
-        <span className="text-base font-semibold tracking-tight text-foreground">
-          {tr.common.appName}
-        </span>
-      </div>
+    <>
+      <Sidebar variant="inset" collapsible="icon">
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              {restaurants.length > 1 ? (
+                <TenantSwitcher
+                  restaurants={restaurants}
+                  activeRestaurantId={activeRestaurant.id}
+                  canCreateMore={canCreateMore}
+                />
+              ) : (
+                <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden rounded-md px-2 text-left group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0">
+                  <RestaurantLogoAvatar
+                    restaurant={activeRestaurant}
+                    sizeClass="size-8"
+                  />
+                  <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+                    <span className="truncate font-semibold text-sidebar-foreground">
+                      {activeRestaurant.name}
+                    </span>
+                    <span className="truncate font-mono text-xs text-muted-foreground">
+                      /qr/{activeRestaurant.slug}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
 
-      <div className="px-3 pt-4 pb-2">
-        {restaurants.length > 1 ? (
-          <TenantSwitcher
-            restaurants={restaurants}
-            activeRestaurantId={activeRestaurant.id}
-            canCreateMore={canCreateMore}
-            onNavigate={onNavigate}
-          />
-        ) : (
-          <div className="flex items-center gap-2.5 rounded-lg border bg-muted/40 px-2.5 py-2">
-            <RestaurantLogoAvatar restaurant={activeRestaurant} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {activeRestaurant.name}
-              </p>
-              <p className="truncate font-mono text-xs text-muted-foreground">
-                /qr/{activeRestaurant.slug}
-              </p>
-            </div>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Yönetim</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {managementNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
+
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        isActive={isActive}
+                        tooltip={item.label}
+                        render={<Link href={item.href} onClick={handleNavClick} />}
+                      >
+                        <Icon className="size-4" />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          <SidebarGroup>
+            <SidebarGroupLabel>Hesap &amp; Kısa Yollar</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={isSubscriptionActive}
+                    tooltip={tr.dashboard.subscription}
+                    render={
+                      <Link
+                        href={accountSubscriptionHref}
+                        onClick={handleNavClick}
+                      />
+                    }
+                  >
+                    <CreditCard className="size-4" />
+                    <span>{tr.dashboard.subscription}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Canlı QR Menüyü Gör"
+                    render={
+                      <Link
+                        href={publicQrPath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={handleNavClick}
+                      />
+                    }
+                  >
+                    <ExternalLink className="size-4" />
+                    <span>Canlı QR Menüyü Gör</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <SidebarMenuButton
+                      size="lg"
+                      tooltip={userDisplayName}
+                      className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
+                    />
+                  }
+                >
+                  <Avatar className="size-8 rounded-lg">
+                    <AvatarImage
+                      src={user.image ?? undefined}
+                      alt={userDisplayName}
+                      className="rounded-lg"
+                    />
+                    <AvatarFallback className="rounded-lg bg-muted text-xs font-medium text-foreground">
+                      {userInitials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="grid flex-1 text-left text-sm leading-tight">
+                    <span className="truncate font-medium text-sidebar-foreground">
+                      {userDisplayName}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </span>
+                  </div>
+                  <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground" />
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent
+                  side={isMobile ? "bottom" : "right"}
+                  align="end"
+                  sideOffset={4}
+                  className="w-56 rounded-lg border border-border ring-0 shadow-none"
+                >
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="p-0 font-normal">
+                      <div className="flex items-center gap-2.5 px-2 py-1.5 text-left text-sm">
+                        <Avatar className="size-8 rounded-lg">
+                          <AvatarImage
+                            src={user.image ?? undefined}
+                            alt={userDisplayName}
+                            className="rounded-lg"
+                          />
+                          <AvatarFallback className="rounded-lg bg-muted text-xs font-medium text-foreground">
+                            {userInitials}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="grid flex-1 text-left text-sm leading-tight">
+                          <span className="truncate font-medium text-foreground">
+                            {userDisplayName}
+                          </span>
+                          <span className="truncate text-xs text-muted-foreground">
+                            {user.email}
+                          </span>
+                        </div>
+                      </div>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+
+                  <DropdownMenuSeparator />
+
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={isSigningOut}
+                    onClick={handleSignOut}
+                    className="gap-2"
+                  >
+                    {isSigningOut ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <LogOut className="size-4" />
+                    )}
+                    <span>
+                      {isSigningOut ? tr.auth.signingOut : tr.auth.signOut}
+                    </span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      </Sidebar>
+
+      <SidebarInset className="min-w-0 md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <SidebarTrigger className="-ml-1" />
+            <Separator
+              orientation="vertical"
+              className="mr-2 data-vertical:h-4 data-vertical:self-center"
+            />
+            <DashboardBreadcrumb
+              restaurantId={activeRestaurant.id}
+              restaurantName={activeRestaurant.name}
+            />
           </div>
-        )}
-      </div>
 
-      <nav
-        aria-label="Panel Navigasyonu"
-        className="flex-1 space-y-1 overflow-y-auto px-3 py-2"
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = item.exact
-            ? pathname === item.href
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-          return (
+          <div className="flex shrink-0 items-center gap-2">
             <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavigate}
+              href={publicQrPath}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="QR Menüyü Aç"
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "shadow-none",
               )}
             >
-              <Icon className="size-4 shrink-0" />
-              <span>{item.label}</span>
+              <ExternalLink className="size-3.5" />
+              <span className="hidden sm:inline">QR Menüyü Aç</span>
             </Link>
-          );
-        })}
-      </nav>
-
-      <Separator />
-
-      <div className="space-y-3 p-3">
-        <div className="flex items-center gap-2.5 px-1">
-          {user.image ? (
-            <Image
-              src={user.image}
-              alt={user.name || user.email}
-              width={32}
-              height={32}
-              className="size-8 shrink-0 rounded-full object-cover ring-1 ring-border"
-            />
-          ) : (
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-              {getUserInitials(user.name, user.email)}
-            </span>
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-foreground">
-              {user.name || "Kullanıcı"}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {user.email}
-            </p>
           </div>
-        </div>
+        </header>
 
-        <SignOutButton
-          variant="outline"
-          size="sm"
-          className="w-full justify-center"
-        />
-      </div>
-    </div>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
+        </main>
+      </SidebarInset>
+    </>
   );
 }
 
-export function DashboardShell({
-  user,
-  activeRestaurant,
-  restaurants,
-  canCreateMore,
-  children,
-}: DashboardShellProps) {
-  const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+export function DashboardShell(props: DashboardShellProps) {
   return (
-    <div className="flex min-h-dvh overflow-x-clip bg-muted/30">
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar">
-        <SidebarBody
-          user={user}
-          activeRestaurant={activeRestaurant}
-          restaurants={restaurants}
-          canCreateMore={canCreateMore}
-          pathname={pathname}
-        />
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur lg:hidden">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label="Menüyü aç"
-              onClick={() => setMobileMenuOpen(true)}
-              className="shrink-0"
-            >
-              <Menu className="size-4" />
-            </Button>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {activeRestaurant.name}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {tr.dashboard.title}
-              </p>
-            </div>
-          </div>
-
-          <SignOutButton variant="ghost" size="sm" className="shrink-0" />
-        </header>
-
-        <Drawer
-          open={mobileMenuOpen}
-          onOpenChange={setMobileMenuOpen}
-          swipeDirection="left"
-        >
-          <DrawerContent className="w-72 max-w-[85vw] p-0">
-            <DrawerHeader className="sr-only">
-              <DrawerTitle>{tr.dashboard.title}</DrawerTitle>
-            </DrawerHeader>
-            <div className="relative flex h-full flex-col">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Menüyü kapat"
-                onClick={() => setMobileMenuOpen(false)}
-                className="absolute top-3.5 right-3 z-10"
-              >
-                <X className="size-4" />
-              </Button>
-              <SidebarBody
-                user={user}
-                activeRestaurant={activeRestaurant}
-                restaurants={restaurants}
-                canCreateMore={canCreateMore}
-                pathname={pathname}
-                onNavigate={() => setMobileMenuOpen(false)}
-              />
-            </div>
-          </DrawerContent>
-        </Drawer>
-
-        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {children}
-        </main>
-      </div>
-    </div>
+    <TooltipProvider>
+      <SidebarProvider>
+        <DashboardShellInner {...props} />
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }

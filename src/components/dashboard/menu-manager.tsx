@@ -41,6 +41,8 @@ import {
   toggleMenuActiveAction,
   updateMenuAction,
 } from "@/actions/menu.actions";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { PageHeader } from "@/components/dashboard/page-header";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,7 +55,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -500,55 +501,44 @@ export function MenuManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {tr.menu.title}
-            </h1>
-            {menus.length > 0 ? (
-              <Badge variant="secondary" className="tabular-nums">
-                {activeCount} / {menus.length} {tr.menu.statusActive}
-              </Badge>
-            ) : null}
-          </div>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {restaurantName} — {tr.menu.subtitle}
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          onClick={openCreateDialog}
-          className="shrink-0 gap-1.5"
-        >
-          <Plus className="size-4" />
-          <span>{tr.menu.createButton}</span>
-        </Button>
-      </div>
+      <PageHeader
+        title={tr.menu.title}
+        description={`${restaurantName} — ${tr.menu.subtitle}`}
+        badge={
+          menus.length > 0 ? (
+            <Badge variant="secondary" className="tabular-nums">
+              {activeCount} / {menus.length} {tr.menu.statusActive}
+            </Badge>
+          ) : undefined
+        }
+        actions={
+          <Button
+            type="button"
+            onClick={openCreateDialog}
+            className="shrink-0 gap-1.5"
+          >
+            <Plus className="size-4" />
+            <span>{tr.menu.createButton}</span>
+          </Button>
+        }
+      />
 
       {menus.length === 0 ? (
-        <Card className="border border-dashed border-border ring-0 shadow-none">
-          <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
-            <span className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <UtensilsCrossed className="size-5" />
-            </span>
-            <h2 className="text-base font-semibold text-foreground">
-              {tr.menu.emptyTitle}
-            </h2>
-            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
-              {tr.menu.emptyDescription}
-            </p>
+        <EmptyState
+          icon={<UtensilsCrossed className="size-5" />}
+          title={tr.menu.emptyTitle}
+          description={tr.menu.emptyDescription}
+          action={
             <Button
               type="button"
               onClick={openCreateDialog}
-              className="mt-5 gap-1.5"
+              className="gap-1.5"
             >
               <Plus className="size-4" />
               <span>{tr.menu.createButton}</span>
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       ) : (
         <div className="space-y-3">
           {menus.length > 1 ? (
