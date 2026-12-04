@@ -1,14 +1,25 @@
-import type {
-  Category,
-  CreateCategoryInput,
-  UpdateCategoryInput,
+import {
+  isTargetLocaleCode,
+  type Category,
+  type CreateCategoryInput,
+  type LocalizedTextFields,
+  type TargetLocaleCode,
+  type UpdateCategoryInput,
 } from "@/core/domain";
-import { ForbiddenError, NotFoundError } from "@/core/errors/domain-errors";
+import {
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "@/core/errors/domain-errors";
 import type { ICategoryRepository } from "@/core/repositories";
 import { COLLECTIONS, getFirestoreDb } from "../client";
 import { mapCategory, stripUndefined } from "../mappers";
 
 const FIRESTORE_BATCH_CHUNK_SIZE = 400;
+
+function compareSortOrder(a: Category, b: Category): number {
+  return a.sortOrder < b.sortOrder ? -1 : a.sortOrder > b.sortOrder ? 1 : 0;
+}
 
 export class FirestoreCategoryRepository implements ICategoryRepository {
   async findById(id: string): Promise<Category | null> {
@@ -19,6 +30,18 @@ export class FirestoreCategoryRepository implements ICategoryRepository {
     }
     const data = doc.data();
     return data ? mapCategory(doc.id, data) : null;
+  }
+
+  async findAllByRestaurant(restaurantId: string): Promise<Category[]> {
+    const db = getFirestoreDb();
+    const snapshot = await db
+      .collection(COLLECTIONS.CATEGORIES)
+      .where("restaurantId", "==", restaurantId)
+      .get();
+
+    return snapshot.docs
+      .map((doc) => mapCategory(doc.id, doc.data()))
+      .sort(compareSortOrder);
   }
 
   async findByMenu(
@@ -176,6 +199,83 @@ export class FirestoreCategoryRepository implements ICategoryRepository {
         updatedAt: new Date(),
       });
     });
+  }
+
+  async bulkUpdateLocaleTranslations(
+    ownerId: string,
+    locale: TargetLocaleCode,
+    entries: Array<{ id: string; fields: LocalizedTextFields }>,
+  ): Promise<number> {
+    if (!isTargetLocaleCode(locale)) {
+      throw new ValidationError("Geçersiz hedef dil kodu.");
+    }
+    if (entries.length === 0) {
+      return 0;
+    }
+
+    const deduplicatedMap = new Map<
+      string,
+      { id: string; fields: LocalizedTextFields }
+    >();
+    for (const entry of entries) {
+      deduplicatedMap.set(entry.id, entry);
+    }
+    const uniqueEntries = Array.from(deduplicatedMap.values());
+
+    const db = getFirestoreDb();
+    const collection = db.collection(COLLECTIONS.CATEGORIES);
+
+    const chunks: Array<Array<{ id: string; fields: LocalizedTextFields }>> =
+      [];
+    for (
+      let index = 0;
+      index < uniqueEntries.length;
+      index += FIRESTORE_BATCH_CHUNK_SIZE
+    ) {
+      chunks.push(
+        uniqueEntries.slice(index, index + FIRESTORE_BATCH_CHUNK_SIZE),
+      );
+    }
+
+    // Yazma öncesi güncellenecek tüm kategori dokümanlarında varlık ve ownerId doğrulanır.
+    for (const chunk of chunks) {
+      const refs = chunk.map((entry) => collection.doc(entry.id));
+      const snapshots = await db.getAll(...refs);
+
+      for (const snapshot of snapshots) {
+        if (!snapshot.exists) {
+          throw new NotFoundError(
+            "Güncellenecek kategorilerden biri bulunamadı.",
+          );
+        }
+        const data = snapshot.data();
+        if (!data || data.ownerId !== ownerId) {
+          throw new ForbiddenError(
+            "Bu kategorilerin çevirisini güncelleme yetkiniz bulunmuyor.",
+          );
+        }
+      }
+    }
+
+    const now = new Date();
+    const fieldPath = `translations.${locale}`;
+    for (const chunk of chunks) {
+      const batch = db.batch();
+      for (const entry of chunk) {
+        const ref = collection.doc(entry.id);
+        const cleanedFields = stripUndefined({
+          name: entry.fields.name?.trim() || undefined,
+          description: entry.fields.description?.trim() || undefined,
+        });
+        batch.update(ref, {
+          [fieldPath]: cleanedFields,
+          updatedAt: now,
+        });
+      }
+      await batch.commit();
+    }
+
+    return uniqueEntries.length;
   }
 
   async delete(id: string, ownerId: string): Promise<void> {

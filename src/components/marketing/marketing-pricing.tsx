@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface MarketingPricingProps {
@@ -32,11 +32,14 @@ export function MarketingPricing({ freePlanCtaSlot }: MarketingPricingProps) {
   return (
     <section
       id="fiyatlandirma"
-      className="scroll-mt-20 border-t border-border py-16 sm:py-20"
+      className="scroll-mt-20 border-t border-border bg-muted/30 py-16 sm:py-20"
     >
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <span className="inline-flex items-center rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">
+            Net ve Adil Fiyatlandırma
+          </span>
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Şeffaf plan karşılaştırması
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -47,7 +50,7 @@ export function MarketingPricing({ freePlanCtaSlot }: MarketingPricingProps) {
 
         <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Ücretsiz Plan */}
-          <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-6">
+          <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-foreground">
@@ -83,13 +86,13 @@ export function MarketingPricing({ freePlanCtaSlot }: MarketingPricingProps) {
           </div>
 
           {/* Pro Plan */}
-          <div className="flex flex-col justify-between rounded-lg border border-foreground bg-card p-6">
+          <div className="flex flex-col justify-between rounded-xl border-2 border-primary bg-card p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-foreground">
                   Pro Plan
                 </h3>
-                <span className="inline-flex items-center rounded-md border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-foreground">
+                <span className="inline-flex items-center rounded-md bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
                   Çoklu Şube İçin
                 </span>
               </div>
@@ -106,7 +109,7 @@ export function MarketingPricing({ freePlanCtaSlot }: MarketingPricingProps) {
               <ul className="mt-6 space-y-3 border-t border-border pt-6 text-sm text-foreground">
                 {PRO_FEATURES.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                    <Check className="mt-0.5 size-4 shrink-0 text-primary" />
                     <span className="tabular-nums">{item}</span>
                   </li>
                 ))}
@@ -126,7 +129,7 @@ export function MarketingPricing({ freePlanCtaSlot }: MarketingPricingProps) {
           </div>
 
           {/* Kurumsal Plan */}
-          <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-6">
+          <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-foreground">
@@ -167,6 +170,14 @@ export function MarketingPricing({ freePlanCtaSlot }: MarketingPricingProps) {
               </Button>
             </div>
           </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-center text-xs font-medium tabular-nums text-muted-foreground">
+          <ShieldCheck className="size-4 shrink-0 text-emerald-600" />
+          <span>
+            %0 sipariş komisyonu · Kredi kartı gerekmez · İstediğiniz an
+            ücretsiz başlayın
+          </span>
         </div>
       </div>
     </section>

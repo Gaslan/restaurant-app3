@@ -15,6 +15,7 @@ import {
   ProductDetailViewer,
 } from "@/components/qr/product-detail-viewer";
 import { getRestaurantInitials } from "@/components/qr/qr-brand-provider";
+import { QrLanguageSwitcher } from "@/components/qr/qr-language-switcher";
 import { RestaurantInfoSheet } from "@/components/qr/restaurant-info-sheet";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -24,20 +25,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  PRODUCT_TAGS,
-  type AllergenKey,
-  type DietaryNoticeKey,
-  type ProductTagKey,
-} from "@/core/domain";
+import type { AllergenKey, DietaryNoticeKey } from "@/core/domain";
+import { trackProductOpen } from "@/lib/analytics/qr-tracker-client";
 import { formatPrice } from "@/lib/formatters/currency";
-import { tr } from "@/lib/i18n/tr";
+import { buildQrHref, getQrDictionary } from "@/lib/i18n/qr-locales";
 import { normalizeTurkishText } from "@/lib/search/turkish-normalize";
 import { cn } from "@/lib/utils";
-
-const PRODUCT_TAG_MAP = new Map<ProductTagKey, string>(
-  PRODUCT_TAGS.map((item) => [item.key, item.label]),
-);
 
 function getDisplayPriceInfo(product: PublicProductDto): {
   amount: number;
@@ -64,6 +57,9 @@ interface PublicMenuViewProps {
 export function PublicMenuView({ data }: PublicMenuViewProps) {
   const router = useRouter();
   const { restaurant, menus, activeMenu, categories } = data;
+  const { activeLocale, dir, enabledLocales } = restaurant;
+  const dict = getQrDictionary(activeLocale);
+  const welcomeHref = buildQrHref(`/qr/${restaurant.slug}`, activeLocale);
 
   const [selectedProduct, setSelectedProduct] =
     useState<PublicProductDto | null>(null);
@@ -137,13 +133,23 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
             const matchesName = normalizeTurkishText(product.name).includes(
               normalizedQuery,
             );
+            const matchesOriginalName = product.originalName
+              ? normalizeTurkishText(product.originalName).includes(
+                  normalizedQuery,
+                )
+              : false;
             const matchesDescription = normalizeTurkishText(
               product.description,
             ).includes(normalizedQuery);
             const matchesVariation = product.variations.some((variation) =>
               normalizeTurkishText(variation.label).includes(normalizedQuery),
             );
-            if (!matchesName && !matchesDescription && !matchesVariation) {
+            if (
+              !matchesName &&
+              !matchesOriginalName &&
+              !matchesDescription &&
+              !matchesVariation
+            ) {
               return false;
             }
           }
@@ -286,19 +292,19 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
-              href={`/qr/${restaurant.slug}`}
-              aria-label={tr.qr.backToWelcome}
+              href={welcomeHref}
+              aria-label={dict.backToWelcome}
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition-opacity hover:opacity-75 focus-visible:ring-2 focus-visible:outline-none"
               style={{
                 borderColor: "var(--brand-border)",
                 backgroundColor: "var(--brand-surface)",
               }}
             >
-              <ArrowLeft className="size-4" />
+              <ArrowLeft className="size-4 rtl:rotate-180" />
             </Link>
 
             <Link
-              href={`/qr/${restaurant.slug}`}
+              href={welcomeHref}
               className="flex min-w-0 items-center gap-2.5 focus-visible:outline-none"
             >
               {restaurant.logoUrl ? (
@@ -337,7 +343,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
             </Link>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {menus.length > 1 ? (
               <Select
                 value={activeMenu.id}
@@ -346,14 +352,19 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                     typeof nextMenuId === "string" &&
                     nextMenuId !== activeMenu.id
                   ) {
-                    router.push(`/qr/${restaurant.slug}/${nextMenuId}`);
+                    router.push(
+                      buildQrHref(
+                        `/qr/${restaurant.slug}/${nextMenuId}`,
+                        activeLocale,
+                      ),
+                    );
                   }
                 }}
               >
                 <SelectTrigger
                   size="sm"
-                  aria-label={tr.qr.switchMenuLabel}
-                  className="max-w-35 rounded-full sm:max-w-47.5"
+                  aria-label={dict.switchMenuLabel}
+                  className="max-w-32 rounded-full sm:max-w-47.5"
                   style={{
                     borderColor: "var(--brand-border)",
                     backgroundColor: "var(--brand-surface)",
@@ -362,7 +373,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                 >
                   <SelectValue>{activeMenu.name}</SelectValue>
                 </SelectTrigger>
-                <SelectContent align="end">
+                <SelectContent align="end" dir={dir} className="shadow-none">
                   {menus.map((menu) => (
                     <SelectItem key={menu.id} value={menu.id}>
                       {menu.name}
@@ -372,11 +383,17 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
               </Select>
             ) : null}
 
+            <QrLanguageSwitcher
+              activeLocale={activeLocale}
+              enabledLocales={enabledLocales}
+              dir={dir}
+            />
+
             <button
               type="button"
               onClick={() => setInfoOpen(true)}
-              aria-label={tr.qr.restaurantInfoButton}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
+              aria-label={dict.restaurantInfoButton}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none sm:px-3"
               style={{
                 borderColor: "var(--brand-border)",
                 backgroundColor: "var(--brand-surface)",
@@ -385,7 +402,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
             >
               <Info className="size-3.5 shrink-0" />
               <span className="hidden sm:inline">
-                {tr.qr.restaurantInfoButton}
+                {dict.restaurantInfoButton}
               </span>
             </button>
           </div>
@@ -394,7 +411,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
 
       {filteredCategories.length > 0 ? (
         <nav
-          aria-label="Menü kategorileri"
+          aria-label={dict.menuCategoriesAriaLabel}
           className="sticky top-14 z-20 border-b backdrop-blur-md"
           style={{
             backgroundColor: "var(--brand-bg)",
@@ -460,6 +477,8 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
 
         {categories.length > 0 ? (
           <MenuFilterControls
+            locale={activeLocale}
+            dir={dir}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             excludedAllergens={excludedAllergens}
@@ -486,17 +505,17 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
             >
               <UtensilsCrossed className="size-5 opacity-60" />
             </div>
-            <p className="text-sm font-medium">{tr.qr.noProductsInMenu}</p>
+            <p className="text-sm font-medium">{dict.noProductsInMenu}</p>
             <Link
-              href={`/qr/${restaurant.slug}`}
+              href={welcomeHref}
               className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
               style={{
                 backgroundColor: "var(--brand-primary)",
                 color: "var(--brand-on-primary)",
               }}
             >
-              <ArrowLeft className="size-3.5" />
-              <span>{tr.qr.backToWelcome}</span>
+              <ArrowLeft className="size-3.5 rtl:rotate-180" />
+              <span>{dict.backToWelcome}</span>
             </Link>
           </div>
         ) : filteredCategories.length === 0 ? (
@@ -514,7 +533,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
               <SearchX className="size-5 opacity-60" />
             </div>
             <p className="max-w-sm text-sm font-medium">
-              {tr.qr.filterEmptyTitle}
+              {dict.filterEmptyTitle}
             </p>
             <button
               type="button"
@@ -525,7 +544,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                 color: "var(--brand-on-primary)",
               }}
             >
-              <span>{tr.qr.filterEmptyAction}</span>
+              <span>{dict.filterEmptyAction}</span>
             </button>
           </div>
         ) : (
@@ -572,6 +591,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                     const formattedPrice = formatPrice(
                       priceInfo.amount,
                       restaurant.currency,
+                      activeLocale,
                     );
                     const productImageSrc =
                       product.imageUrl || PRODUCT_PLACEHOLDER_IMAGE;
@@ -581,9 +601,12 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                       <button
                         key={product.id}
                         type="button"
-                        onClick={() => setSelectedProduct(product)}
+                        onClick={() => {
+                          setSelectedProduct(product);
+                          trackProductOpen(restaurant.slug, product.id);
+                        }}
                         className={cn(
-                          "group flex w-full items-stretch justify-between gap-3.5 rounded-2xl border p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-4",
+                          "group flex w-full items-stretch justify-between gap-3.5 rounded-2xl border p-3.5 text-start transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-4",
                           product.isSoldOut ? "opacity-75" : "",
                         )}
                         style={{
@@ -602,7 +625,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                                   variant="destructive"
                                   className="px-2 py-0.5 text-[11px]"
                                 >
-                                  {tr.qr.soldOutBadge}
+                                  {dict.soldOutBadge}
                                 </Badge>
                               ) : null}
                             </div>
@@ -619,7 +642,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                             {product.tagKeys.length > 0 ? (
                               <div className="flex flex-wrap gap-1 pt-0.5">
                                 {product.tagKeys.map((tagKey) => {
-                                  const label = PRODUCT_TAG_MAP.get(tagKey);
+                                  const label = dict.tags[tagKey];
                                   if (!label) return null;
                                   return (
                                     <span
@@ -655,7 +678,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                                 className="text-xs font-medium"
                                 style={{ color: "var(--brand-muted-fg)" }}
                               >
-                                {tr.product.startingFromSuffix}
+                                {dict.startingFromSuffix}
                               </span>
                             ) : null}
                           </div>
@@ -698,7 +721,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
           color: "var(--brand-muted-fg)",
         }}
       >
-        {tr.qr.poweredBy}
+        {dict.poweredBy}
       </footer>
 
       <ProductDetailViewer
@@ -706,11 +729,14 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
         categoryName={selectedCategoryName}
         currency={restaurant.currency}
         branding={restaurant.branding}
+        locale={activeLocale}
+        dir={dir}
         onClose={() => setSelectedProduct(null)}
       />
 
       <RestaurantInfoSheet
         restaurant={restaurant}
+        locale={activeLocale}
         open={infoOpen}
         onOpenChange={setInfoOpen}
       />

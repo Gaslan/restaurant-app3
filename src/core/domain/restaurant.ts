@@ -3,6 +3,7 @@ import type {
   BaseEntity,
   DayOfWeek,
   ImageAsset,
+  LocaleCode,
   TranslationMap,
 } from "./common";
 
@@ -104,6 +105,7 @@ export interface Restaurant extends BaseEntity {
   contacts: RestaurantContacts;
   guestFeatures?: RestaurantGuestFeatures;
   isActive: boolean;
+  enabledLocales?: LocaleCode[];
   translations?: TranslationMap;
 }
 
@@ -121,6 +123,7 @@ export interface CreateRestaurantInput {
   contacts?: Partial<RestaurantContacts>;
   guestFeatures?: RestaurantGuestFeatures;
   isActive?: boolean;
+  enabledLocales?: LocaleCode[];
   translations?: TranslationMap;
 }
 
@@ -137,5 +140,6 @@ export interface UpdateRestaurantInput {
   contacts?: RestaurantContacts;
   guestFeatures?: RestaurantGuestFeatures;
   isActive?: boolean;
+  enabledLocales?: LocaleCode[];
   translations?: TranslationMap;
 }

@@ -4,4 +4,9 @@ export interface IAiUsageRepository {
     userId: string,
     monthKey: string,
   ): Promise<number>;
+  getMonthlyTranslationCount(userId: string, monthKey: string): Promise<number>;
+  incrementMonthlyTranslationCount(
+    userId: string,
+    monthKey: string,
+  ): Promise<number>;
 }

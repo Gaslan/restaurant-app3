@@ -3,7 +3,18 @@ import type {
   DietaryNoticeKey,
   ProductTagKey,
 } from "./catalog";
-import type { BaseEntity, ImageAsset, TranslationMap } from "./common";
+import type {
+  BaseEntity,
+  ImageAsset,
+  LocalizedTextFields,
+  TranslationMap,
+} from "./common";
+
+export interface ProductLocalizedFields extends LocalizedTextFields {
+  variationLabels?: Record<string, string>;
+  optionGroupNames?: Record<string, string>;
+  optionItemNames?: Record<string, string>;
+}
 
 export interface PriceVariation {
   id: string;
@@ -46,7 +57,7 @@ export interface Product extends BaseEntity {
   isActive: boolean;
   isSoldOut: boolean;
   sortOrder: string;
-  translations?: TranslationMap;
+  translations?: TranslationMap<ProductLocalizedFields>;
 }
 
 export interface CreateProductInput {
@@ -66,7 +77,7 @@ export interface CreateProductInput {
   isActive?: boolean;
   isSoldOut?: boolean;
   sortOrder: string;
-  translations?: TranslationMap;
+  translations?: TranslationMap<ProductLocalizedFields>;
 }
 
 export interface UpdateProductInput {
@@ -83,5 +94,5 @@ export interface UpdateProductInput {
   isActive?: boolean;
   isSoldOut?: boolean;
   sortOrder?: string;
-  translations?: TranslationMap;
+  translations?: TranslationMap<ProductLocalizedFields>;
 }

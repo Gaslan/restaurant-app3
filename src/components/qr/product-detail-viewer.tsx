@@ -34,21 +34,20 @@ import {
 } from "@/components/ui/dialog";
 import {
   DEFAULT_RESTAURANT_BRANDING,
-  DIETARY_NOTICES,
-  PRODUCT_TAGS,
-  TGK_ALLERGENS,
   type AllergenKey,
   type CurrencyCode,
   type DietaryNoticeKey,
+  type LocaleCode,
   type ProductTagKey,
   type RestaurantBranding,
+  type TextDirection,
 } from "@/core/domain";
 import {
   formatPrice,
   formatPriceAmount,
   getCurrencySymbol,
 } from "@/lib/formatters/currency";
-import { tr } from "@/lib/i18n/tr";
+import { getQrDictionary, type QrLocaleDictionary } from "@/lib/i18n/qr-locales";
 import { cn } from "@/lib/utils";
 
 export const PRODUCT_PLACEHOLDER_IMAGE = "/images/product-placeholder.svg";
@@ -75,24 +74,6 @@ const DIETARY_ICON_MAP: Record<DietaryNoticeKey, LucideIcon> = {
   halal: ShieldCheck,
 };
 
-const TAG_MAP = new Map<ProductTagKey, string>(
-  PRODUCT_TAGS.map((item) => [item.key, item.label]),
-);
-
-const DIETARY_MAP = new Map<DietaryNoticeKey, string>(
-  DIETARY_NOTICES.map((item) => [item.key, item.label]),
-);
-
-const ALLERGEN_MAP = new Map<
-  AllergenKey,
-  { code: string; label: string; description: string }
->(
-  TGK_ALLERGENS.map((item) => [
-    item.key,
-    { code: item.code, label: item.label, description: item.description },
-  ]),
-);
-
 interface HighlightTile {
   id: string;
   label: string;
@@ -100,11 +81,14 @@ interface HighlightTile {
   tone: "tag" | "dietary";
 }
 
-function getHighlightTiles(product: PublicProductDto): HighlightTile[] {
+function getHighlightTiles(
+  product: PublicProductDto,
+  dict: QrLocaleDictionary,
+): HighlightTile[] {
   const tiles: HighlightTile[] = [];
 
   for (const tagKey of product.tagKeys) {
-    const label = TAG_MAP.get(tagKey);
+    const label = dict.tags[tagKey];
     if (!label) continue;
     tiles.push({
       id: `tag-${tagKey}`,
@@ -115,7 +99,7 @@ function getHighlightTiles(product: PublicProductDto): HighlightTile[] {
   }
 
   for (const dietKey of product.dietaryKeys) {
-    const label = DIETARY_MAP.get(dietKey);
+    const label = dict.dietary[dietKey];
     if (!label) continue;
     tiles.push({
       id: `diet-${dietKey}`,
@@ -150,21 +134,25 @@ function ProductDetailBody({
   product,
   categoryName,
   currency,
+  locale,
+  dict,
   isMobileLayout,
 }: {
   product: PublicProductDto;
   categoryName?: string;
   currency: CurrencyCode;
+  locale: LocaleCode;
+  dict: QrLocaleDictionary;
   isMobileLayout: boolean;
 }) {
   const priceInfo = getDisplayPriceInfo(product);
   const currencySymbol = getCurrencySymbol(currency);
-  const formattedAmount = formatPriceAmount(priceInfo.amount);
-  const highlightTiles = getHighlightTiles(product);
+  const formattedAmount = formatPriceAmount(priceInfo.amount, locale);
+  const highlightTiles = getHighlightTiles(product, dict);
 
   const matchedAllergens = product.allergenKeys
     .map((key) => {
-      const info = ALLERGEN_MAP.get(key);
+      const info = dict.allergens[key];
       return info ? { key, ...info } : null;
     })
     .filter(
@@ -172,18 +160,19 @@ function ProductDetailBody({
         item,
       ): item is {
         key: AllergenKey;
-        code: string;
         label: string;
         description: string;
       } => item !== null,
     );
+
+  const optionGroups = product.optionGroups ?? [];
 
   return (
     <div className="space-y-5">
       {product.isSoldOut ? (
         <div className="flex items-center gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive">
           <AlertCircle className="size-4 shrink-0" />
-          <span>{tr.qr.soldOutNotice}</span>
+          <span>{dict.soldOutNotice}</span>
         </div>
       ) : null}
 
@@ -202,8 +191,8 @@ function ProductDetailBody({
           </h3>
         </div>
 
-        <div className="shrink-0 pt-0.5 text-right">
-          <div className="inline-flex items-start gap-0.5">
+        <div className="shrink-0 pt-0.5 text-end">
+          <div className="inline-flex items-start gap-0.5" dir="ltr">
             <span
               className="mt-1 text-sm font-bold leading-none"
               style={{
@@ -230,7 +219,7 @@ function ProductDetailBody({
               className="mt-1 text-[11px] font-medium"
               style={{ color: "var(--brand-muted-fg)" }}
             >
-              {tr.product.startingFromSuffix}
+              {dict.startingFromSuffix}
             </p>
           ) : null}
         </div>
@@ -272,7 +261,7 @@ function ProductDetailBody({
       {product.description ? (
         <section className="space-y-1.5">
           <h4 className="text-base font-bold tracking-tight text-(--brand-fg)">
-            {tr.qr.descriptionTitle}
+            {dict.descriptionTitle}
           </h4>
           <p
             className="text-sm leading-relaxed"
@@ -286,7 +275,7 @@ function ProductDetailBody({
       {product.variations.length > 0 ? (
         <section className="space-y-2.5">
           <h4 className="text-sm font-semibold tracking-tight text-(--brand-fg)">
-            {tr.product.variations}
+            {dict.variationsTitle}
           </h4>
           <div
             className="divide-y rounded-xl border"
@@ -307,13 +296,69 @@ function ProductDetailBody({
                   </span>
                   {variation.isDefault ? (
                     <Badge variant="outline" className="text-[11px]">
-                      {tr.product.variationDefault}
+                      {dict.variationDefault}
                     </Badge>
                   ) : null}
                 </div>
                 <span className="font-semibold tabular-nums text-(--brand-fg)">
-                  {formatPrice(variation.price, currency)}
+                  {formatPrice(variation.price, currency, locale)}
                 </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {optionGroups.length > 0 ? (
+        <section className="space-y-3">
+          <h4 className="text-sm font-semibold tracking-tight text-(--brand-fg)">
+            {dict.optionGroupsTitle}
+          </h4>
+          <div className="space-y-2.5">
+            {optionGroups.map((group) => (
+              <div
+                key={group.id}
+                className="overflow-hidden rounded-xl border"
+                style={{
+                  borderColor: "var(--brand-border)",
+                  backgroundColor: "var(--brand-surface-subtle)",
+                }}
+              >
+                <div
+                  className="flex items-center justify-between gap-2 border-b px-3.5 py-2"
+                  style={{ borderColor: "var(--brand-border)" }}
+                >
+                  <span className="text-xs font-semibold text-(--brand-fg)">
+                    {group.name}
+                  </span>
+                  <Badge variant="outline" className="text-[10px]">
+                    {group.required ? dict.optionRequired : dict.optionOptional}
+                  </Badge>
+                </div>
+                <div
+                  className="divide-y"
+                  style={{ borderColor: "var(--brand-border)" }}
+                >
+                  {group.options.map((option) => (
+                    <div
+                      key={option.id}
+                      className="flex items-center justify-between gap-3 px-3.5 py-2 text-xs"
+                      style={{ borderColor: "var(--brand-border)" }}
+                    >
+                      <span className="font-medium text-(--brand-fg)">
+                        {option.label}
+                      </span>
+                      <span
+                        className="font-semibold tabular-nums"
+                        style={{ color: "var(--brand-muted-fg)" }}
+                      >
+                        {option.priceDelta > 0
+                          ? `+${formatPrice(option.priceDelta, currency, locale)}`
+                          : dict.optionFree}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
@@ -327,9 +372,11 @@ function ProductDetailBody({
             <div className="space-y-2">
               <div className="space-y-0.5">
                 <h4 className="text-sm font-semibold">
-                  {tr.qr.allergenWarningTitle}
+                  {dict.allergenWarningTitle}
                 </h4>
-                <p className="text-xs opacity-85">{tr.qr.allergenWarningHint}</p>
+                <p className="text-xs opacity-85">
+                  {dict.allergenWarningHint}
+                </p>
               </div>
               <ul className="space-y-1.5 text-xs">
                 {matchedAllergens.map((allergen) => (
@@ -352,6 +399,8 @@ interface ProductDetailViewerProps {
   categoryName?: string;
   currency: CurrencyCode;
   branding?: RestaurantBranding;
+  locale: LocaleCode;
+  dir: TextDirection;
   onClose: () => void;
 }
 
@@ -360,9 +409,12 @@ export function ProductDetailViewer({
   categoryName,
   currency,
   branding,
+  locale,
+  dir,
   onClose,
 }: ProductDetailViewerProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
+  const dict = getQrDictionary(locale);
   const brandStyle = buildBrandCssVariables(
     branding ?? DEFAULT_RESTAURANT_BRANDING,
   );
@@ -378,19 +430,20 @@ export function ProductDetailViewer({
         }}
       >
         <DialogContent
+          dir={dir}
           showCloseButton={false}
           overlayClassName="bg-black/40 backdrop-blur-none supports-backdrop-filter:backdrop-blur-none"
           style={{
             ...brandStyle,
             borderColor: "var(--brand-border)",
           }}
-          className="max-h-[88vh] gap-0 overflow-y-auto rounded-3xl border bg-(--brand-bg) p-0 text-(--brand-fg) ring-0 sm:max-w-lg"
+          className="max-h-[88vh] gap-0 overflow-y-auto rounded-3xl border bg-(--brand-bg) p-0 text-(--brand-fg) ring-0 shadow-none sm:max-w-lg"
         >
           <DialogTitle className="sr-only">
-            {product?.name ?? tr.qr.productDetailTitle}
+            {product?.name ?? dict.productDetailTitle}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {product?.description || tr.qr.productDetailTitle}
+            {product?.description || dict.productDetailTitle}
           </DialogDescription>
 
           {product ? (
@@ -410,8 +463,8 @@ export function ProductDetailViewer({
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label={tr.common.close}
-                  className="absolute top-4 right-4 z-10 flex size-9 items-center justify-center rounded-full bg-white/90 text-zinc-900 shadow-sm ring-1 ring-black/5 backdrop-blur-md transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
+                  aria-label={dict.closeLabel}
+                  className="absolute top-4 end-4 z-10 flex size-9 items-center justify-center rounded-full border border-border bg-card/90 text-foreground backdrop-blur-md transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
                 >
                   <X className="size-4" />
                 </button>
@@ -422,6 +475,8 @@ export function ProductDetailViewer({
                   product={product}
                   categoryName={categoryName}
                   currency={currency}
+                  locale={locale}
+                  dict={dict}
                   isMobileLayout={false}
                 />
               </div>
@@ -440,16 +495,17 @@ export function ProductDetailViewer({
       }}
     >
       <DialogContent
+        dir={dir}
         showCloseButton={false}
         showOverlay={false}
         style={brandStyle}
-        className="fixed inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-(--brand-bg) p-0 text-(--brand-fg) ring-0 duration-200 sm:max-w-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-open:zoom-in-100 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4 data-closed:zoom-out-100"
+        className="fixed inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-(--brand-bg) p-0 text-(--brand-fg) ring-0 shadow-none duration-200 sm:max-w-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-open:zoom-in-100 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4 data-closed:zoom-out-100"
       >
         <DialogTitle className="sr-only">
-          {product?.name ?? tr.qr.productDetailTitle}
+          {product?.name ?? dict.productDetailTitle}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          {product?.description || tr.qr.productDetailTitle}
+          {product?.description || dict.productDetailTitle}
         </DialogDescription>
 
         {product ? (
@@ -471,15 +527,14 @@ export function ProductDetailViewer({
                     product.isSoldOut ? "opacity-65 grayscale-30" : "",
                   )}
                 />
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-black/20 to-transparent" />
                 <div className="absolute inset-x-0 top-0 z-10 flex items-center p-3.5">
                   <button
                     type="button"
                     onClick={onClose}
-                    aria-label={tr.common.back}
-                    className="flex size-11 items-center justify-center rounded-full bg-white/92 text-zinc-900 shadow-sm ring-1 ring-black/5 backdrop-blur-md transition-transform active:scale-95 focus-visible:ring-2 focus-visible:outline-none"
+                    aria-label={dict.backLabel}
+                    className="flex size-11 items-center justify-center rounded-full border border-border bg-card/90 text-foreground backdrop-blur-md transition-transform active:scale-95 focus-visible:ring-2 focus-visible:outline-none"
                   >
-                    <ArrowLeft className="size-5" />
+                    <ArrowLeft className="size-5 rtl:rotate-180" />
                   </button>
                 </div>
               </div>
@@ -490,6 +545,8 @@ export function ProductDetailViewer({
                 product={product}
                 categoryName={categoryName}
                 currency={currency}
+                locale={locale}
+                dict={dict}
                 isMobileLayout
               />
             </div>

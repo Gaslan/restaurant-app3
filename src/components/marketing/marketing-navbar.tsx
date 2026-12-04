@@ -8,7 +8,8 @@ import {
 
 const NAV_LINKS: readonly NavLinkItem[] = [
   { href: "#ozellikler", label: "Özellikler" },
-  { href: "#nasil-calisir", label: "Nasıl Çalışır" },
+  { href: "#canli-onizleme", label: "Canlı Önizleme" },
+  { href: "#yorumlar", label: "Yorumlar" },
   { href: "#fiyatlandirma", label: "Fiyatlandırma" },
   { href: "#sss", label: "SSS" },
 ];
@@ -29,11 +30,14 @@ export function MarketingNavbar({ actionsSlot }: MarketingNavbarProps) {
             <QrCode className="size-4" />
           </span>
           <span>{tr.common.appName}</span>
+          <span className="hidden rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline-flex">
+            QR Menü
+          </span>
         </Link>
 
         <nav
           aria-label="Ana gezinti"
-          className="hidden items-center gap-7 md:flex"
+          className="hidden items-center gap-6 md:flex lg:gap-7"
         >
           {NAV_LINKS.map((item) => (
             <a

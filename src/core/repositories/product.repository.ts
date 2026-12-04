@@ -1,7 +1,9 @@
+import type { TargetLocaleCode } from "../domain/common";
 import type { ProductPricePatch } from "../domain/pricing";
 import type {
   CreateProductInput,
   Product,
+  ProductLocalizedFields,
   UpdateProductInput,
 } from "../domain/product";
 
@@ -27,6 +29,11 @@ export interface IProductRepository {
   bulkUpdatePrices(
     ownerId: string,
     patches: ProductPricePatch[],
+  ): Promise<number>;
+  bulkUpdateLocaleTranslations(
+    ownerId: string,
+    locale: TargetLocaleCode,
+    entries: Array<{ id: string; fields: ProductLocalizedFields }>,
   ): Promise<number>;
   delete(id: string, ownerId: string): Promise<void>;
 }

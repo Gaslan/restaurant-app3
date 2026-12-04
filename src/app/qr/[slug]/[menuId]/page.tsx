@@ -4,14 +4,29 @@ import { notFound } from "next/navigation";
 import { getPublicMenuDetailCached } from "@/app/qr/_lib/public-qr-data";
 import { PublicMenuView } from "@/components/qr/public-menu-view";
 import { QrBrandProvider } from "@/components/qr/qr-brand-provider";
+import { QrPageViewTracker } from "@/components/qr/qr-page-view-tracker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { tr } from "@/lib/i18n/tr";
 
+function resolveLangParam(
+  rawLang: string | string[] | undefined,
+): string | undefined {
+  return Array.isArray(rawLang) ? rawLang[0] : rawLang;
+}
+
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps<"/qr/[slug]/[menuId]">): Promise<Metadata> {
-  const { slug, menuId } = await params;
-  const data = await getPublicMenuDetailCached(slug, menuId);
+  const [{ slug, menuId }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const data = await getPublicMenuDetailCached(
+    slug,
+    menuId,
+    resolveLangParam(resolvedSearchParams.lang),
+  );
 
   if (!data) {
     return {
@@ -25,24 +40,42 @@ export async function generateMetadata({
     description:
       data.activeMenu.description ||
       data.restaurant.description ||
-      `${data.restaurant.name} ${data.activeMenu.name} menüsü.`,
+      `${data.restaurant.name} ${data.activeMenu.name}`,
   };
 }
 
 async function MenuDetailContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string; menuId: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { slug, menuId } = await params;
-  const data = await getPublicMenuDetailCached(slug, menuId);
+  const [{ slug, menuId }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const data = await getPublicMenuDetailCached(
+    slug,
+    menuId,
+    resolveLangParam(resolvedSearchParams.lang),
+  );
 
   if (!data) {
     notFound();
   }
 
   return (
-    <QrBrandProvider branding={data.restaurant.branding}>
+    <QrBrandProvider
+      branding={data.restaurant.branding}
+      dir={data.restaurant.dir}
+      lang={data.restaurant.activeLocale}
+    >
+      <QrPageViewTracker
+        slug={data.restaurant.slug}
+        type="menu"
+        menuId={data.activeMenu.id}
+      />
       <PublicMenuView data={data} />
     </QrBrandProvider>
   );
@@ -85,7 +118,10 @@ export default function PublicQrMenuPage(
 ) {
   return (
     <Suspense fallback={<MenuDetailSkeleton />}>
-      <MenuDetailContent params={props.params} />
+      <MenuDetailContent
+        params={props.params}
+        searchParams={props.searchParams}
+      />
     </Suspense>
   );
 }

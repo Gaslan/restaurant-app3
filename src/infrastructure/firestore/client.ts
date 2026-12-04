@@ -15,6 +15,7 @@ export const COLLECTIONS = {
   PRODUCTS: "products",
   SUBSCRIPTIONS: "subscriptions",
   AI_USAGE: "ai_usage",
+  QR_DAILY_STATS: "qr_daily_stats",
 } as const;
 
 interface GlobalFirestoreCache {

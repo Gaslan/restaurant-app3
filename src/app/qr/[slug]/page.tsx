@@ -9,18 +9,34 @@ import {
   getRestaurantInitials,
   QrBrandProvider,
 } from "@/components/qr/qr-brand-provider";
+import { QrLanguageSwitcher } from "@/components/qr/qr-language-switcher";
+import { QrPageViewTracker } from "@/components/qr/qr-page-view-tracker";
 import {
   LiveOpenStatusBadge,
   RestaurantInfoContent,
 } from "@/components/qr/restaurant-info-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { buildQrHref, getQrDictionary } from "@/lib/i18n/qr-locales";
 import { tr } from "@/lib/i18n/tr";
+
+function resolveLangParam(
+  rawLang: string | string[] | undefined,
+): string | undefined {
+  return Array.isArray(rawLang) ? rawLang[0] : rawLang;
+}
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps<"/qr/[slug]">): Promise<Metadata> {
-  const { slug } = await params;
-  const data = await getPublicRestaurantWelcomeCached(slug);
+  const [{ slug }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const data = await getPublicRestaurantWelcomeCached(
+    slug,
+    resolveLangParam(resolvedSearchParams.lang),
+  );
 
   if (!data) {
     return {
@@ -29,30 +45,47 @@ export async function generateMetadata({
     };
   }
 
+  const dict = getQrDictionary(data.restaurant.activeLocale);
+
   return {
-    title: `${data.restaurant.name} — ${tr.qr.welcomeTitle}`,
+    title: `${data.restaurant.name} — ${dict.welcomeTitle}`,
     description:
       data.restaurant.description ||
-      `${data.restaurant.name} dijital QR menüsü.`,
+      `${data.restaurant.name} — ${dict.welcomeTitle}`,
   };
 }
 
 async function WelcomeContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { slug } = await params;
-  const data = await getPublicRestaurantWelcomeCached(slug);
+  const [{ slug }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const data = await getPublicRestaurantWelcomeCached(
+    slug,
+    resolveLangParam(resolvedSearchParams.lang),
+  );
 
   if (!data) {
     notFound();
   }
 
   const { restaurant, menus } = data;
+  const dict = getQrDictionary(restaurant.activeLocale);
 
   return (
-    <QrBrandProvider branding={restaurant.branding} className="flex flex-col">
+    <QrBrandProvider
+      branding={restaurant.branding}
+      dir={restaurant.dir}
+      lang={restaurant.activeLocale}
+      className="flex flex-col"
+    >
+      <QrPageViewTracker slug={restaurant.slug} type="welcome" />
       <div
         aria-hidden="true"
         className="h-1.5 w-full"
@@ -63,16 +96,35 @@ async function WelcomeContent({
         <div className="relative h-40 w-full overflow-hidden sm:h-52">
           <Image
             src={restaurant.coverImageUrl}
-            alt={`${restaurant.name} kapak görseli`}
+            alt={restaurant.name}
             fill
             priority
             sizes="100vw"
             className="object-cover"
           />
+          {restaurant.enabledLocales.length > 1 ? (
+            <div className="absolute top-3 end-3 z-10">
+              <QrLanguageSwitcher
+                activeLocale={restaurant.activeLocale}
+                enabledLocales={restaurant.enabledLocales}
+                dir={restaurant.dir}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        {!restaurant.coverImageUrl && restaurant.enabledLocales.length > 1 ? (
+          <div className="mb-4 flex justify-end">
+            <QrLanguageSwitcher
+              activeLocale={restaurant.activeLocale}
+              enabledLocales={restaurant.enabledLocales}
+              dir={restaurant.dir}
+            />
+          </div>
+        ) : null}
+
         <header className="flex flex-col items-center text-center">
           <div
             className={
@@ -119,7 +171,10 @@ async function WelcomeContent({
           ) : null}
 
           <div className="mt-3.5">
-            <LiveOpenStatusBadge workingHours={restaurant.workingHours} />
+            <LiveOpenStatusBadge
+              workingHours={restaurant.workingHours}
+              locale={restaurant.activeLocale}
+            />
           </div>
         </header>
 
@@ -128,7 +183,7 @@ async function WelcomeContent({
             id="menus-heading"
             className="text-base font-semibold tracking-tight sm:text-lg"
           >
-            {tr.qr.menusSectionTitle}
+            {dict.menusSectionTitle}
           </h2>
 
           {menus.length === 0 ? (
@@ -149,7 +204,7 @@ async function WelcomeContent({
                 className="text-sm font-medium"
                 style={{ color: "var(--brand-muted-fg)" }}
               >
-                {tr.qr.noActiveMenus}
+                {dict.noActiveMenus}
               </p>
             </div>
           ) : (
@@ -157,7 +212,10 @@ async function WelcomeContent({
               {menus.map((menu) => (
                 <Link
                   key={menu.id}
-                  href={`/qr/${restaurant.slug}/${menu.id}`}
+                  href={buildQrHref(
+                    `/qr/${restaurant.slug}/${menu.id}`,
+                    restaurant.activeLocale,
+                  )}
                   prefetch={true}
                   className="group relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5"
                   style={{
@@ -167,11 +225,11 @@ async function WelcomeContent({
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-0 left-0 w-1.5"
+                    className="absolute inset-y-0 start-0 w-1.5"
                     style={{ backgroundColor: "var(--brand-accent)" }}
                   />
 
-                  <div className="min-w-0 space-y-1 pl-2">
+                  <div className="min-w-0 space-y-1 ps-2">
                     <h3 className="text-base font-semibold tracking-tight sm:text-lg">
                       {menu.name}
                     </h3>
@@ -186,13 +244,13 @@ async function WelcomeContent({
                   </div>
 
                   <div
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full transition-transform group-hover:translate-x-0.5"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"
                     style={{
                       backgroundColor: "var(--brand-primary)",
                       color: "var(--brand-on-primary)",
                     }}
                   >
-                    <ChevronRight className="size-4" />
+                    <ChevronRight className="size-4 rtl:rotate-180" />
                   </div>
                 </Link>
               ))}
@@ -209,9 +267,12 @@ async function WelcomeContent({
             id="info-heading"
             className="mb-5 text-base font-semibold tracking-tight sm:text-lg"
           >
-            {tr.qr.infoSectionTitle}
+            {dict.infoSectionTitle}
           </h2>
-          <RestaurantInfoContent restaurant={restaurant} />
+          <RestaurantInfoContent
+            restaurant={restaurant}
+            locale={restaurant.activeLocale}
+          />
         </section>
       </main>
 
@@ -222,7 +283,7 @@ async function WelcomeContent({
           color: "var(--brand-muted-fg)",
         }}
       >
-        {tr.qr.poweredBy}
+        {dict.poweredBy}
       </footer>
     </QrBrandProvider>
   );
@@ -252,7 +313,10 @@ function WelcomeSkeleton() {
 export default function PublicQrWelcomePage(props: PageProps<"/qr/[slug]">) {
   return (
     <Suspense fallback={<WelcomeSkeleton />}>
-      <WelcomeContent params={props.params} />
+      <WelcomeContent
+        params={props.params}
+        searchParams={props.searchParams}
+      />
     </Suspense>
   );
 }

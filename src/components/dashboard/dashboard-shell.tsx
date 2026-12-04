@@ -4,9 +4,11 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   ChevronsUpDown,
   CreditCard,
   ExternalLink,
+  Languages,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -114,9 +116,21 @@ function DashboardShellInner({
       exact: true,
     },
     {
+      label: tr.dashboard.analytics,
+      href: `${basePath}/analytics`,
+      icon: BarChart3,
+      exact: false,
+    },
+    {
       label: tr.dashboard.menus,
       href: `${basePath}/menus`,
       icon: UtensilsCrossed,
+      exact: false,
+    },
+    {
+      label: tr.dashboard.translations,
+      href: `${basePath}/translations`,
+      icon: Languages,
       exact: false,
     },
     {

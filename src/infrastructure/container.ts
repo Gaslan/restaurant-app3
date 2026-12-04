@@ -1,3 +1,4 @@
+import { AnalyticsService } from "@/application/services/analytics.service";
 import { BulkPricingService } from "@/application/services/bulk-pricing.service";
 import { CategoryService } from "@/application/services/category.service";
 import { DashboardService } from "@/application/services/dashboard.service";
@@ -8,8 +9,10 @@ import { PublicQrService } from "@/application/services/public-qr.service";
 import { QrPrintService } from "@/application/services/qr-print.service";
 import { RestaurantService } from "@/application/services/restaurant.service";
 import { SubscriptionService } from "@/application/services/subscription.service";
+import { TranslationService } from "@/application/services/translation.service";
 import type {
   IAiUsageRepository,
+  IAnalyticsRepository,
   ICategoryRepository,
   IMenuRepository,
   IProductRepository,
@@ -17,10 +20,13 @@ import type {
   ISubscriptionRepository,
 } from "@/core/repositories";
 import type { IMenuExtractorService } from "@/core/services/menu-extractor.service";
+import type { IMenuTranslatorService } from "@/core/services/menu-translator.service";
 import type { IQrPdfGeneratorService } from "@/core/services/qr-pdf-generator.service";
 import type { IStorageService } from "@/core/services/storage.service";
 import { GeminiMenuExtractorService } from "./ai/gemini-menu-extractor.service";
+import { GeminiMenuTranslatorService } from "./ai/gemini-menu-translator.service";
 import { FirestoreAiUsageRepository } from "./firestore/repositories/firestore-ai-usage.repository";
+import { FirestoreAnalyticsRepository } from "./firestore/repositories/firestore-analytics.repository";
 import { FirestoreCategoryRepository } from "./firestore/repositories/firestore-category.repository";
 import { FirestoreMenuRepository } from "./firestore/repositories/firestore-menu.repository";
 import { FirestoreProductRepository } from "./firestore/repositories/firestore-product.repository";
@@ -36,8 +42,10 @@ interface InfrastructureInstances {
   productRepository?: IProductRepository;
   subscriptionRepository?: ISubscriptionRepository;
   aiUsageRepository?: IAiUsageRepository;
+  analyticsRepository?: IAnalyticsRepository;
   storageService?: IStorageService;
   menuExtractorService?: IMenuExtractorService;
+  menuTranslatorService?: IMenuTranslatorService;
   qrPdfGeneratorService?: IQrPdfGeneratorService;
   subscriptionService?: SubscriptionService;
   restaurantService?: RestaurantService;
@@ -49,6 +57,8 @@ interface InfrastructureInstances {
   dashboardService?: DashboardService;
   menuImportService?: MenuImportService;
   qrPrintService?: QrPrintService;
+  analyticsService?: AnalyticsService;
+  translationService?: TranslationService;
 }
 
 const instances: InfrastructureInstances = {};
@@ -95,6 +105,13 @@ export function getAiUsageRepository(): IAiUsageRepository {
   return instances.aiUsageRepository;
 }
 
+export function getAnalyticsRepository(): IAnalyticsRepository {
+  if (!instances.analyticsRepository) {
+    instances.analyticsRepository = new FirestoreAnalyticsRepository();
+  }
+  return instances.analyticsRepository;
+}
+
 export function getStorageService(): IStorageService {
   if (!instances.storageService) {
     instances.storageService = new CloudinaryStorageService();
@@ -107,6 +124,13 @@ export function getMenuExtractorService(): IMenuExtractorService {
     instances.menuExtractorService = new GeminiMenuExtractorService();
   }
   return instances.menuExtractorService;
+}
+
+export function getMenuTranslatorService(): IMenuTranslatorService {
+  if (!instances.menuTranslatorService) {
+    instances.menuTranslatorService = new GeminiMenuTranslatorService();
+  }
+  return instances.menuTranslatorService;
 }
 
 export function getQrPdfGeneratorService(): IQrPdfGeneratorService {
@@ -135,6 +159,7 @@ export function getRestaurantService(): RestaurantService {
       getProductRepository(),
       getSubscriptionService(),
       getStorageService(),
+      getAnalyticsRepository(),
     );
   }
   return instances.restaurantService;
@@ -241,6 +266,34 @@ export function getQrPrintService(): QrPrintService {
   return instances.qrPrintService;
 }
 
+export function getAnalyticsService(): AnalyticsService {
+  if (!instances.analyticsService) {
+    instances.analyticsService = new AnalyticsService(
+      getAnalyticsRepository(),
+      getRestaurantRepository(),
+      getProductRepository(),
+      getRestaurantService(),
+    );
+  }
+  return instances.analyticsService;
+}
+
+export function getTranslationService(): TranslationService {
+  if (!instances.translationService) {
+    instances.translationService = new TranslationService(
+      getRestaurantRepository(),
+      getMenuRepository(),
+      getCategoryRepository(),
+      getProductRepository(),
+      getAiUsageRepository(),
+      getSubscriptionService(),
+      getMenuTranslatorService(),
+      getRestaurantService(),
+    );
+  }
+  return instances.translationService;
+}
+
 export const container = {
   get restaurantRepository(): IRestaurantRepository {
     return getRestaurantRepository();
@@ -260,11 +313,17 @@ export const container = {
   get aiUsageRepository(): IAiUsageRepository {
     return getAiUsageRepository();
   },
+  get analyticsRepository(): IAnalyticsRepository {
+    return getAnalyticsRepository();
+  },
   get storageService(): IStorageService {
     return getStorageService();
   },
   get menuExtractorService(): IMenuExtractorService {
     return getMenuExtractorService();
+  },
+  get menuTranslatorService(): IMenuTranslatorService {
+    return getMenuTranslatorService();
   },
   get qrPdfGeneratorService(): IQrPdfGeneratorService {
     return getQrPdfGeneratorService();
@@ -298,5 +357,11 @@ export const container = {
   },
   get qrPrintService(): QrPrintService {
     return getQrPrintService();
+  },
+  get analyticsService(): AnalyticsService {
+    return getAnalyticsService();
+  },
+  get translationService(): TranslationService {
+    return getTranslationService();
   },
 };

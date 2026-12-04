@@ -1,3 +1,4 @@
+import type { LocaleCode, TargetLocaleCode } from "../domain/common";
 import type {
   CreateRestaurantInput,
   Restaurant,
@@ -19,5 +20,16 @@ export interface IRestaurantRepository {
     ownerId: string,
     input: UpdateRestaurantInput,
   ): Promise<Restaurant>;
+  updateLocaleTranslation(
+    restaurantId: string,
+    ownerId: string,
+    locale: TargetLocaleCode,
+    fields: { slogan?: string },
+  ): Promise<void>;
+  updateEnabledLocales(
+    restaurantId: string,
+    ownerId: string,
+    enabledLocales: LocaleCode[],
+  ): Promise<LocaleCode[]>;
   delete(id: string, ownerId: string): Promise<void>;
 }

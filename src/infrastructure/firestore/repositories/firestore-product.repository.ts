@@ -1,10 +1,17 @@
-import type {
-  CreateProductInput,
-  Product,
-  ProductPricePatch,
-  UpdateProductInput,
+import {
+  isTargetLocaleCode,
+  type CreateProductInput,
+  type Product,
+  type ProductLocalizedFields,
+  type ProductPricePatch,
+  type TargetLocaleCode,
+  type UpdateProductInput,
 } from "@/core/domain";
-import { ForbiddenError, NotFoundError } from "@/core/errors/domain-errors";
+import {
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "@/core/errors/domain-errors";
 import type { IProductRepository } from "@/core/repositories";
 import { COLLECTIONS, getFirestoreDb } from "../client";
 import { mapProduct, stripUndefined } from "../mappers";
@@ -299,6 +306,84 @@ export class FirestoreProductRepository implements IProductRepository {
     }
 
     return uniquePatches.length;
+  }
+
+  async bulkUpdateLocaleTranslations(
+    ownerId: string,
+    locale: TargetLocaleCode,
+    entries: Array<{ id: string; fields: ProductLocalizedFields }>,
+  ): Promise<number> {
+    if (!isTargetLocaleCode(locale)) {
+      throw new ValidationError("Geçersiz hedef dil kodu.");
+    }
+    if (entries.length === 0) {
+      return 0;
+    }
+
+    const deduplicatedMap = new Map<
+      string,
+      { id: string; fields: ProductLocalizedFields }
+    >();
+    for (const entry of entries) {
+      deduplicatedMap.set(entry.id, entry);
+    }
+    const uniqueEntries = Array.from(deduplicatedMap.values());
+
+    const db = getFirestoreDb();
+    const collection = db.collection(COLLECTIONS.PRODUCTS);
+
+    const chunks: Array<Array<{ id: string; fields: ProductLocalizedFields }>> =
+      [];
+    for (
+      let index = 0;
+      index < uniqueEntries.length;
+      index += FIRESTORE_BATCH_CHUNK_SIZE
+    ) {
+      chunks.push(
+        uniqueEntries.slice(index, index + FIRESTORE_BATCH_CHUNK_SIZE),
+      );
+    }
+
+    // Yazma öncesi tüm parçalardaki dokümanların varlığını ve ownerId eşleşmesini doğrula.
+    for (const chunk of chunks) {
+      const refs = chunk.map((entry) => collection.doc(entry.id));
+      const snapshots = await db.getAll(...refs);
+
+      for (const snapshot of snapshots) {
+        if (!snapshot.exists) {
+          throw new NotFoundError("Güncellenecek ürünlerden biri bulunamadı.");
+        }
+        const data = snapshot.data();
+        if (!data || data.ownerId !== ownerId) {
+          throw new ForbiddenError(
+            "Bu ürünlerin çevirisini güncelleme yetkiniz bulunmuyor.",
+          );
+        }
+      }
+    }
+
+    const now = new Date();
+    const fieldPath = `translations.${locale}`;
+    for (const chunk of chunks) {
+      const batch = db.batch();
+      for (const entry of chunk) {
+        const ref = collection.doc(entry.id);
+        const cleanedFields = stripUndefined({
+          name: entry.fields.name?.trim() || undefined,
+          description: entry.fields.description?.trim() || undefined,
+          variationLabels: entry.fields.variationLabels,
+          optionGroupNames: entry.fields.optionGroupNames,
+          optionItemNames: entry.fields.optionItemNames,
+        });
+        batch.update(ref, {
+          [fieldPath]: cleanedFields,
+          updatedAt: now,
+        });
+      }
+      await batch.commit();
+    }
+
+    return uniqueEntries.length;
   }
 
   async delete(id: string, ownerId: string): Promise<void> {

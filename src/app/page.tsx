@@ -6,8 +6,11 @@ import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { MarketingNavbar } from "@/components/marketing/marketing-navbar";
 import { MarketingHero } from "@/components/marketing/marketing-hero";
+import { MarketingSocialProof } from "@/components/marketing/marketing-social-proof";
+import { MarketingPreview } from "@/components/marketing/marketing-preview";
 import { MarketingFeatures } from "@/components/marketing/marketing-features";
 import { MarketingHowItWorks } from "@/components/marketing/marketing-how-it-works";
+import { MarketingTestimonials } from "@/components/marketing/marketing-testimonials";
 import { MarketingPricing } from "@/components/marketing/marketing-pricing";
 import { MarketingFaq } from "@/components/marketing/marketing-faq";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
@@ -136,8 +139,8 @@ function GuestFooterCta() {
     <Link
       href="/login"
       className={cn(
-        buttonVariants({ variant: "default", size: "lg" }),
-        "h-11 gap-2 px-5",
+        buttonVariants({ variant: "outline", size: "lg" }),
+        "h-11 gap-2 border border-transparent bg-background px-6 text-foreground shadow-none hover:bg-background/90",
       )}
     >
       <span>Ücretsiz Başla</span>
@@ -153,8 +156,8 @@ async function FooterCta() {
       <Link
         href="/dashboard"
         className={cn(
-          buttonVariants({ variant: "default", size: "lg" }),
-          "h-11 gap-2 px-5",
+          buttonVariants({ variant: "outline", size: "lg" }),
+          "h-11 gap-2 border border-transparent bg-background px-6 text-foreground shadow-none hover:bg-background/90",
         )}
       >
         <span>Panele Git</span>
@@ -189,9 +192,15 @@ export default function HomePage() {
           }
         />
 
+        <MarketingSocialProof />
+
+        <MarketingPreview />
+
         <MarketingFeatures />
 
         <MarketingHowItWorks />
+
+        <MarketingTestimonials />
 
         <MarketingPricing
           freePlanCtaSlot={

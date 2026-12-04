@@ -6,10 +6,10 @@ import {
   DEFAULT_RESTAURANT_LOCATION,
   DEFAULT_WEEKLY_WORKING_HOURS,
   PLAN_LIMITS,
-  SUPPORTED_LOCALES,
   isAllergenKey,
   isCurrencyCode,
   isDietaryNoticeKey,
+  isLocaleCode,
   isProductTagKey,
   type Category,
   type DailyWorkingHours,
@@ -20,8 +20,10 @@ import {
   type PlanCode,
   type PriceVariation,
   type Product,
+  type ProductLocalizedFields,
   type ProductOptionGroup,
   type ProductOptionItem,
+  type QrDailyStat,
   type Restaurant,
   type RestaurantBranding,
   type RestaurantContacts,
@@ -34,6 +36,8 @@ import {
   type TranslationMap,
   type WeeklyWorkingHours,
 } from "@/core/domain";
+
+const FORBIDDEN_MAP_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -146,28 +150,128 @@ function mapImageAsset(value: unknown): ImageAsset | null {
   return { url, publicId };
 }
 
+export function normalizeEnabledLocales(value: unknown): LocaleCode[] {
+  const result: LocaleCode[] = ["tr"];
+  const seen = new Set<LocaleCode>(["tr"]);
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (isLocaleCode(item) && !seen.has(item)) {
+        seen.add(item);
+        result.push(item);
+      }
+    }
+  }
+
+  return result;
+}
+
+function mapStringRecord(value: unknown): Record<string, string> | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+
+  const mapped: Record<string, string> = {};
+  let hasEntries = false;
+
+  for (const [key, rawVal] of Object.entries(value)) {
+    if (FORBIDDEN_MAP_KEYS.has(key) || typeof rawVal !== "string") {
+      continue;
+    }
+    const trimmed = rawVal.trim();
+    if (trimmed.length > 0) {
+      mapped[key] = trimmed;
+      hasEntries = true;
+    }
+  }
+
+  return hasEntries ? mapped : undefined;
+}
+
 function mapTranslations(value: unknown): TranslationMap | undefined {
   if (!isRecord(value)) {
     return undefined;
   }
 
-  const localeSet: ReadonlySet<string> = new Set(SUPPORTED_LOCALES);
   const translations: TranslationMap = {};
   let hasEntries = false;
 
   for (const [locale, rawFields] of Object.entries(value)) {
-    if (!localeSet.has(locale) || !isRecord(rawFields)) {
+    if (!isLocaleCode(locale) || !isRecord(rawFields)) {
       continue;
     }
     const fields: LocalizedTextFields = {};
-    if (typeof rawFields.name === "string") {
-      fields.name = rawFields.name;
+    if (typeof rawFields.name === "string" && rawFields.name.trim().length > 0) {
+      fields.name = rawFields.name.trim();
     }
-    if (typeof rawFields.description === "string") {
-      fields.description = rawFields.description;
+    if (
+      typeof rawFields.description === "string" &&
+      rawFields.description.trim().length > 0
+    ) {
+      fields.description = rawFields.description.trim();
+    } else if (
+      typeof rawFields.slogan === "string" &&
+      rawFields.slogan.trim().length > 0
+    ) {
+      fields.description = rawFields.slogan.trim();
     }
     if (fields.name !== undefined || fields.description !== undefined) {
-      translations[locale as LocaleCode] = fields;
+      translations[locale] = fields;
+      hasEntries = true;
+    }
+  }
+
+  return hasEntries ? translations : undefined;
+}
+
+function mapProductTranslations(
+  value: unknown,
+): TranslationMap<ProductLocalizedFields> | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+
+  const translations: TranslationMap<ProductLocalizedFields> = {};
+  let hasEntries = false;
+
+  for (const [locale, rawFields] of Object.entries(value)) {
+    if (!isLocaleCode(locale) || !isRecord(rawFields)) {
+      continue;
+    }
+
+    const fields: ProductLocalizedFields = {};
+    if (typeof rawFields.name === "string" && rawFields.name.trim().length > 0) {
+      fields.name = rawFields.name.trim();
+    }
+    if (
+      typeof rawFields.description === "string" &&
+      rawFields.description.trim().length > 0
+    ) {
+      fields.description = rawFields.description.trim();
+    }
+
+    const variationLabels = mapStringRecord(rawFields.variationLabels);
+    const optionGroupNames = mapStringRecord(rawFields.optionGroupNames);
+    const optionItemNames = mapStringRecord(rawFields.optionItemNames);
+
+    if (variationLabels) {
+      fields.variationLabels = variationLabels;
+    }
+    if (optionGroupNames) {
+      fields.optionGroupNames = optionGroupNames;
+    }
+    if (optionItemNames) {
+      fields.optionItemNames = optionItemNames;
+    }
+
+    if (
+      fields.name !== undefined ||
+      fields.description !== undefined ||
+      fields.variationLabels !== undefined ||
+      fields.optionGroupNames !== undefined ||
+      fields.optionItemNames !== undefined
+    ) {
+      translations[locale] = fields;
       hasEntries = true;
     }
   }
@@ -423,6 +527,7 @@ export function mapRestaurant(id: string, data: DocumentData): Restaurant {
     workingHours: mapWorkingHours(data.workingHours),
     contacts: mapContacts(data.contacts),
     isActive: asBoolean(data.isActive, true),
+    enabledLocales: normalizeEnabledLocales(data.enabledLocales),
     createdAt: toDate(data.createdAt),
     updatedAt: toDate(data.updatedAt),
   };
@@ -485,7 +590,7 @@ export function mapCategory(id: string, data: DocumentData): Category {
 }
 
 export function mapProduct(id: string, data: DocumentData): Product {
-  const translations = mapTranslations(data.translations);
+  const translations = mapProductTranslations(data.translations);
 
   const allergenKeys = Array.isArray(data.allergenKeys)
     ? data.allergenKeys.filter(isAllergenKey)
@@ -565,6 +670,60 @@ export function mapSubscription(id: string, data: DocumentData): Subscription {
         ? asNullableString(data.providerSubscriptionId)
         : undefined,
     createdAt: toDate(data.createdAt),
+    updatedAt: toDate(data.updatedAt),
+  };
+}
+
+const HOUR_KEY_REGEX = /^(?:[01]\d|2[0-3])$/;
+const SAFE_PRODUCT_KEY_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
+
+function asNonNegativeInt(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    return 0;
+  }
+  return Math.floor(value);
+}
+
+export function mapQrDailyStat(id: string, data: DocumentData): QrDailyStat {
+  const hourlyViews: Record<string, number> = {};
+  if (isRecord(data.hourlyViews)) {
+    for (const [hour, rawCount] of Object.entries(data.hourlyViews)) {
+      if (!HOUR_KEY_REGEX.test(hour)) {
+        continue;
+      }
+      const count = asNonNegativeInt(rawCount);
+      if (count > 0) {
+        hourlyViews[hour] = count;
+      }
+    }
+  }
+
+  const productCounts: Record<string, number> = {};
+  if (isRecord(data.productCounts)) {
+    for (const [productId, rawCount] of Object.entries(data.productCounts)) {
+      if (
+        FORBIDDEN_MAP_KEYS.has(productId) ||
+        !SAFE_PRODUCT_KEY_REGEX.test(productId)
+      ) {
+        continue;
+      }
+      const count = asNonNegativeInt(rawCount);
+      if (count > 0) {
+        productCounts[productId] = count;
+      }
+    }
+  }
+
+  const dateFromId = id.includes("_") ? id.slice(id.lastIndexOf("_") + 1) : "";
+
+  return {
+    restaurantId: asString(data.restaurantId),
+    date: asString(data.date, dateFromId),
+    welcomeViews: asNonNegativeInt(data.welcomeViews),
+    menuViews: asNonNegativeInt(data.menuViews),
+    productOpens: asNonNegativeInt(data.productOpens),
+    hourlyViews,
+    productCounts,
     updatedAt: toDate(data.updatedAt),
   };
 }

@@ -35,10 +35,11 @@ import {
 import {
   DAYS_OF_WEEK,
   type DayOfWeek,
+  type LocaleCode,
   type RestaurantSocialLinks,
   type WeeklyWorkingHours,
 } from "@/core/domain";
-import { tr } from "@/lib/i18n/tr";
+import { getQrDictionary } from "@/lib/i18n/qr-locales";
 import { cn } from "@/lib/utils";
 
 const JS_DAY_TO_DAY_OF_WEEK: readonly DayOfWeek[] = [
@@ -136,19 +137,6 @@ function useClientMinuteTick(): number | null {
 
 type SocialPlatform = keyof RestaurantSocialLinks;
 
-const SOCIAL_ITEMS: ReadonlyArray<{
-  key: SocialPlatform;
-  label: string;
-}> = [
-  { key: "instagram", label: "Instagram" },
-  { key: "whatsapp", label: "WhatsApp" },
-  { key: "website", label: "Web Sitesi" },
-  { key: "facebook", label: "Facebook" },
-  { key: "twitter", label: "X (Twitter)" },
-  { key: "tiktok", label: "TikTok" },
-  { key: "youtube", label: "YouTube" },
-];
-
 function isSafeHttpUrl(urlString: string): boolean {
   try {
     const parsed = new URL(urlString);
@@ -208,12 +196,15 @@ function normalizeSocialUrl(
 
 export function LiveOpenStatusBadge({
   workingHours,
+  locale = "tr",
   className,
 }: {
   workingHours: WeeklyWorkingHours;
+  locale?: LocaleCode;
   className?: string;
 }) {
   const minuteTick = useClientMinuteTick();
+  const dict = getQrDictionary(locale);
 
   if (minuteTick === null) {
     return null;
@@ -241,16 +232,20 @@ export function LiveOpenStatusBadge({
           isOpenNow ? "bg-emerald-500" : "bg-destructive",
         )}
       />
-      <span>{isOpenNow ? tr.qr.openNow : tr.qr.closedNow}</span>
+      <span>{isOpenNow ? dict.openNow : dict.closedNow}</span>
     </span>
   );
 }
 
 export function RestaurantInfoContent({
   restaurant,
+  locale,
 }: {
   restaurant: PublicRestaurantDto;
+  locale?: LocaleCode;
 }) {
+  const activeLocale = locale ?? restaurant.activeLocale;
+  const dict = getQrDictionary(activeLocale);
   const minuteTick = useClientMinuteTick();
   const liveStatus =
     minuteTick !== null
@@ -260,14 +255,29 @@ export function RestaurantInfoContent({
         )
       : null;
 
+  const socialItems: ReadonlyArray<{
+    key: SocialPlatform;
+    label: string;
+  }> = [
+    { key: "instagram", label: "Instagram" },
+    { key: "whatsapp", label: "WhatsApp" },
+    { key: "website", label: dict.websiteLabel },
+    { key: "facebook", label: "Facebook" },
+    { key: "twitter", label: "X (Twitter)" },
+    { key: "tiktok", label: "TikTok" },
+    { key: "youtube", label: "YouTube" },
+  ];
+
   const { phones, email, socialLinks } = restaurant.contacts;
-  const activeSocialLinks = SOCIAL_ITEMS.map((item) => ({
-    ...item,
-    href: normalizeSocialUrl(item.key, socialLinks[item.key]),
-  })).filter(
-    (item): item is { key: SocialPlatform; label: string; href: string } =>
-      item.href !== null,
-  );
+  const activeSocialLinks = socialItems
+    .map((item) => ({
+      ...item,
+      href: normalizeSocialUrl(item.key, socialLinks[item.key]),
+    }))
+    .filter(
+      (item): item is { key: SocialPlatform; label: string; href: string } =>
+        item.href !== null,
+    );
 
   const hasContacts = phones.length > 0 || Boolean(email);
   const { address, district, city, latitude, longitude } = restaurant.location;
@@ -282,8 +292,11 @@ export function RestaurantInfoContent({
     <div className="space-y-6">
       {hasGuestFeatures ? (
         <section className="space-y-3">
-          <WifiCopyCard wifi={restaurant.wifi} />
-          <GoogleReviewCard googleReviewUrl={restaurant.googleReviewUrl} />
+          <WifiCopyCard wifi={restaurant.wifi} locale={activeLocale} />
+          <GoogleReviewCard
+            googleReviewUrl={restaurant.googleReviewUrl}
+            locale={activeLocale}
+          />
         </section>
       ) : null}
 
@@ -295,10 +308,13 @@ export function RestaurantInfoContent({
               style={{ color: "var(--brand-accent, #d97706)" }}
             />
             <h3 className="text-sm font-semibold tracking-tight">
-              {tr.qr.workingHoursTitle}
+              {dict.workingHoursTitle}
             </h3>
           </div>
-          <LiveOpenStatusBadge workingHours={restaurant.workingHours} />
+          <LiveOpenStatusBadge
+            workingHours={restaurant.workingHours}
+            locale={activeLocale}
+          />
         </div>
 
         <div
@@ -330,7 +346,7 @@ export function RestaurantInfoContent({
                       isToday ? "font-semibold" : "opacity-85",
                     )}
                   >
-                    {tr.days[day]}
+                    {dict.days[day]}
                   </span>
                   {isToday ? (
                     <span
@@ -340,12 +356,13 @@ export function RestaurantInfoContent({
                         color: "var(--brand-on-accent, #ffffff)",
                       }}
                     >
-                      {tr.qr.todayBadge}
+                      {dict.todayBadge}
                     </span>
                   ) : null}
                 </div>
 
                 <span
+                  dir={schedule?.isOpen ? "ltr" : undefined}
                   className={cn(
                     "font-mono text-xs tabular-nums sm:text-sm",
                     schedule?.isOpen ? "font-medium" : "opacity-60",
@@ -353,7 +370,7 @@ export function RestaurantInfoContent({
                 >
                   {schedule?.isOpen
                     ? `${schedule.openTime} – ${schedule.closeTime}`
-                    : tr.qr.closedDay}
+                    : dict.closedDay}
                 </span>
               </div>
             );
@@ -369,7 +386,7 @@ export function RestaurantInfoContent({
               style={{ color: "var(--brand-accent, #d97706)" }}
             />
             <h3 className="text-sm font-semibold tracking-tight">
-              {tr.qr.contactTitle}
+              {dict.contactTitle}
             </h3>
           </div>
 
@@ -386,7 +403,9 @@ export function RestaurantInfoContent({
                 }}
               >
                 <Phone className="size-4 shrink-0 opacity-70" />
-                <span className="tabular-nums">{phone}</span>
+                <span dir="ltr" className="tabular-nums">
+                  {phone}
+                </span>
               </a>
             ))}
 
@@ -401,7 +420,9 @@ export function RestaurantInfoContent({
                 }}
               >
                 <Mail className="size-4 shrink-0 opacity-70" />
-                <span className="truncate">{email}</span>
+                <span dir="ltr" className="truncate">
+                  {email}
+                </span>
               </a>
             ) : null}
           </div>
@@ -416,7 +437,7 @@ export function RestaurantInfoContent({
               style={{ color: "var(--brand-accent, #d97706)" }}
             />
             <h3 className="text-sm font-semibold tracking-tight">
-              {tr.qr.socialTitle}
+              {dict.socialTitle}
             </h3>
           </div>
 
@@ -456,7 +477,7 @@ export function RestaurantInfoContent({
               style={{ color: "var(--brand-accent, #d97706)" }}
             />
             <h3 className="text-sm font-semibold tracking-tight">
-              {tr.qr.locationTitle}
+              {dict.locationTitle}
             </h3>
           </div>
 
@@ -488,6 +509,7 @@ export function RestaurantInfoContent({
               restaurantName={restaurant.name}
               primaryColor={restaurant.branding.primaryColor}
               accentColor={restaurant.branding.accentColor}
+              locale={activeLocale}
             />
           ) : null}
         </section>
@@ -498,29 +520,39 @@ export function RestaurantInfoContent({
 
 interface RestaurantInfoSheetProps {
   restaurant: PublicRestaurantDto;
+  locale?: LocaleCode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function RestaurantInfoSheet({
   restaurant,
+  locale,
   open,
   onOpenChange,
 }: RestaurantInfoSheetProps) {
   const isDesktop = useMediaQuery("(min-width: 768px)");
+  const activeLocale = locale ?? restaurant.activeLocale;
+  const dict = getQrDictionary(activeLocale);
 
   if (isDesktop) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto p-6 sm:max-w-lg">
-          <DialogHeader>
+        <DialogContent
+          dir={restaurant.dir}
+          className="max-h-[85vh] overflow-y-auto p-6 sm:max-w-lg"
+        >
+          <DialogHeader className="text-start">
             <DialogTitle>{restaurant.name}</DialogTitle>
             <DialogDescription>
-              {restaurant.description || tr.qr.infoSectionTitle}
+              {restaurant.description || dict.infoSectionTitle}
             </DialogDescription>
           </DialogHeader>
           <div className="pt-2">
-            <RestaurantInfoContent restaurant={restaurant} />
+            <RestaurantInfoContent
+              restaurant={restaurant}
+              locale={activeLocale}
+            />
           </div>
         </DialogContent>
       </Dialog>
@@ -529,12 +561,15 @@ export function RestaurantInfoSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="flex max-h-[85vh] flex-col">
-        <DrawerHeader className="flex flex-row items-start justify-between gap-2 border-b pb-3">
+      <DrawerContent
+        dir={restaurant.dir}
+        className="flex max-h-[85vh] flex-col"
+      >
+        <DrawerHeader className="flex flex-row items-start justify-between gap-2 border-b pb-3 text-start">
           <div className="space-y-1">
             <DrawerTitle>{restaurant.name}</DrawerTitle>
             <DrawerDescription>
-              {restaurant.description || tr.qr.infoSectionTitle}
+              {restaurant.description || dict.infoSectionTitle}
             </DrawerDescription>
           </div>
           <Button
@@ -542,13 +577,16 @@ export function RestaurantInfoSheet({
             variant="ghost"
             size="icon-sm"
             onClick={() => onOpenChange(false)}
-            aria-label={tr.common.close}
+            aria-label={dict.closeLabel}
           >
             <X className="size-4" />
           </Button>
         </DrawerHeader>
         <div className="flex-1 overflow-y-auto overscroll-contain p-4 pb-8">
-          <RestaurantInfoContent restaurant={restaurant} />
+          <RestaurantInfoContent
+            restaurant={restaurant}
+            locale={activeLocale}
+          />
         </div>
       </DrawerContent>
     </Drawer>

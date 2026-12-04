@@ -1,7 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
   DEFAULT_RESTAURANT_BRANDING,
+  type LocaleCode,
   type RestaurantBranding,
+  type TextDirection,
 } from "@/core/domain";
 import { cn } from "@/lib/utils";
 
@@ -86,12 +88,16 @@ export function buildBrandCssVariables(
 
 interface QrBrandProviderProps {
   branding: RestaurantBranding;
+  dir?: TextDirection;
+  lang?: LocaleCode;
   className?: string;
   children: ReactNode;
 }
 
 export function QrBrandProvider({
   branding,
+  dir = "ltr",
+  lang = "tr",
   className,
   children,
 }: QrBrandProviderProps) {
@@ -99,6 +105,8 @@ export function QrBrandProvider({
 
   return (
     <div
+      dir={dir}
+      lang={lang}
       style={style}
       className={cn(
         "min-h-dvh bg-[var(--brand-bg)] text-[var(--brand-fg)] antialiased selection:bg-[var(--brand-accent)] selection:text-[var(--brand-on-accent)]",

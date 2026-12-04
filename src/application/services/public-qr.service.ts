@@ -1,17 +1,22 @@
-import type {
-  AllergenKey,
-  Category,
-  CurrencyCode,
-  DietaryNoticeKey,
-  Menu,
-  PriceVariation,
-  Product,
-  ProductTagKey,
-  Restaurant,
-  RestaurantBranding,
-  RestaurantContacts,
-  RestaurantLocation,
-  WeeklyWorkingHours,
+import {
+  SUPPORTED_LOCALES,
+  isLocaleCode,
+  type AllergenKey,
+  type Category,
+  type CurrencyCode,
+  type DietaryNoticeKey,
+  type LocaleCode,
+  type Menu,
+  type PriceVariation,
+  type Product,
+  type ProductOptionGroup,
+  type ProductTagKey,
+  type Restaurant,
+  type RestaurantBranding,
+  type RestaurantContacts,
+  type RestaurantLocation,
+  type TextDirection,
+  type WeeklyWorkingHours,
 } from "@/core/domain";
 import type {
   ICategoryRepository,
@@ -19,6 +24,10 @@ import type {
   IProductRepository,
   IRestaurantRepository,
 } from "@/core/repositories";
+import {
+  resolveLocalizedString,
+  resolveLocalizedText,
+} from "@/lib/i18n/qr-locales";
 
 export interface PublicRestaurantDto {
   id: string;
@@ -26,6 +35,9 @@ export interface PublicRestaurantDto {
   slug: string;
   description: string;
   currency: CurrencyCode;
+  activeLocale: LocaleCode;
+  enabledLocales: LocaleCode[];
+  dir: TextDirection;
   logoUrl: string | null;
   coverImageUrl: string | null;
   branding: RestaurantBranding;
@@ -55,10 +67,12 @@ export interface PublicProductDto {
   id: string;
   categoryId: string;
   name: string;
+  originalName?: string;
   description: string;
   price: number;
   imageUrl: string | null;
   variations: PriceVariation[];
+  optionGroups?: ProductOptionGroup[];
   allergenKeys: AllergenKey[];
   dietaryKeys: DietaryNoticeKey[];
   tagKeys: ProductTagKey[];
@@ -82,7 +96,43 @@ export interface PublicMenuPageData {
   categories: PublicCategoryWithProductsDto[];
 }
 
-function toPublicRestaurantDto(restaurant: Restaurant): PublicRestaurantDto {
+function normalizePublicEnabledLocales(
+  rawLocales: readonly LocaleCode[] | undefined,
+): LocaleCode[] {
+  const result: LocaleCode[] = ["tr"];
+  const seen = new Set<LocaleCode>(["tr"]);
+
+  if (Array.isArray(rawLocales)) {
+    for (const locale of rawLocales) {
+      if (isLocaleCode(locale) && !seen.has(locale)) {
+        seen.add(locale);
+        result.push(locale);
+      }
+    }
+  }
+
+  return result;
+}
+
+function resolvePublicActiveLocale(
+  requestedLocale: string | undefined,
+  enabledLocales: readonly LocaleCode[],
+): LocaleCode {
+  if (
+    typeof requestedLocale === "string" &&
+    isLocaleCode(requestedLocale) &&
+    enabledLocales.includes(requestedLocale)
+  ) {
+    return requestedLocale;
+  }
+  return "tr";
+}
+
+function toPublicRestaurantDto(
+  restaurant: Restaurant,
+  activeLocale: LocaleCode,
+  enabledLocales: LocaleCode[],
+): PublicRestaurantDto {
   const rawWifi = restaurant.guestFeatures?.wifi;
   const trimmedSsid = rawWifi?.ssid?.trim();
   const wifi =
@@ -106,12 +156,22 @@ function toPublicRestaurantDto(restaurant: Restaurant): PublicRestaurantDto {
     }
   }
 
+  const localizedDescription = resolveLocalizedText(
+    restaurant.description,
+    restaurant.translations,
+    activeLocale,
+    "description",
+  );
+
   return {
     id: restaurant.id,
     name: restaurant.name,
     slug: restaurant.slug,
-    description: restaurant.description,
+    description: localizedDescription,
     currency: restaurant.currency,
+    activeLocale,
+    enabledLocales,
+    dir: SUPPORTED_LOCALES[activeLocale].dir,
     logoUrl: restaurant.logo?.url ?? null,
     coverImageUrl: restaurant.coverImage?.url ?? null,
     branding: {
@@ -145,29 +205,88 @@ function toPublicRestaurantDto(restaurant: Restaurant): PublicRestaurantDto {
   };
 }
 
-function toPublicMenuSummaryDto(menu: Menu): PublicMenuSummaryDto {
+function toPublicMenuSummaryDto(
+  menu: Menu,
+  activeLocale: LocaleCode,
+): PublicMenuSummaryDto {
   return {
     id: menu.id,
-    name: menu.name,
-    description: menu.description,
+    name: resolveLocalizedText(menu.name, menu.translations, activeLocale, "name"),
+    description: resolveLocalizedText(
+      menu.description,
+      menu.translations,
+      activeLocale,
+      "description",
+    ),
     sortOrder: menu.sortOrder,
   };
 }
 
-function toPublicProductDto(product: Product): PublicProductDto {
+function toPublicProductDto(
+  product: Product,
+  activeLocale: LocaleCode,
+): PublicProductDto {
+  const localeFields =
+    activeLocale === "tr" ? undefined : product.translations?.[activeLocale];
+
+  const localizedOptionGroups =
+    product.optionGroups && product.optionGroups.length > 0
+      ? product.optionGroups.map((group) => ({
+          id: group.id,
+          name: resolveLocalizedString(
+            group.name,
+            localeFields?.optionGroupNames?.[group.id],
+          ),
+          selectionType: group.selectionType,
+          required: group.required,
+          ...(group.minSelect !== undefined
+            ? { minSelect: group.minSelect }
+            : {}),
+          ...(group.maxSelect !== undefined
+            ? { maxSelect: group.maxSelect }
+            : {}),
+          options: group.options.map((option) => ({
+            id: option.id,
+            label: resolveLocalizedString(
+              option.label,
+              localeFields?.optionItemNames?.[option.id],
+            ),
+            priceDelta: option.priceDelta,
+            ...(option.isDefault !== undefined
+              ? { isDefault: option.isDefault }
+              : {}),
+          })),
+        }))
+      : undefined;
+
   return {
     id: product.id,
     categoryId: product.categoryId,
-    name: product.name,
-    description: product.description,
+    name: resolveLocalizedText(
+      product.name,
+      product.translations,
+      activeLocale,
+      "name",
+    ),
+    originalName: product.name,
+    description: resolveLocalizedText(
+      product.description,
+      product.translations,
+      activeLocale,
+      "description",
+    ),
     price: product.price,
     imageUrl: product.image?.url ?? null,
     variations: product.variations.map((variation) => ({
       id: variation.id,
-      label: variation.label,
+      label: resolveLocalizedString(
+        variation.label,
+        localeFields?.variationLabels?.[variation.id],
+      ),
       price: variation.price,
       isDefault: variation.isDefault,
     })),
+    ...(localizedOptionGroups ? { optionGroups: localizedOptionGroups } : {}),
     allergenKeys: [...product.allergenKeys],
     dietaryKeys: [...product.dietaryKeys],
     tagKeys: [...product.tagKeys],
@@ -179,11 +298,22 @@ function toPublicProductDto(product: Product): PublicProductDto {
 function toPublicCategoryWithProductsDto(
   category: Category,
   products: PublicProductDto[],
+  activeLocale: LocaleCode,
 ): PublicCategoryWithProductsDto {
   return {
     id: category.id,
-    name: category.name,
-    description: category.description,
+    name: resolveLocalizedText(
+      category.name,
+      category.translations,
+      activeLocale,
+      "name",
+    ),
+    description: resolveLocalizedText(
+      category.description,
+      category.translations,
+      activeLocale,
+      "description",
+    ),
     imageUrl: category.image?.url ?? null,
     sortOrder: category.sortOrder,
     products,
@@ -200,6 +330,7 @@ export class PublicQrService {
 
   async getPublicRestaurantWelcome(
     slug: string,
+    requestedLocale?: string,
   ): Promise<PublicRestaurantWelcomeData | null> {
     const normalizedSlug = slug.trim().toLowerCase();
     if (!normalizedSlug) {
@@ -211,16 +342,28 @@ export class PublicQrService {
       return null;
     }
 
+    const enabledLocales = normalizePublicEnabledLocales(
+      restaurant.enabledLocales,
+    );
+    const activeLocale = resolvePublicActiveLocale(
+      requestedLocale,
+      enabledLocales,
+    );
+
     const menus = await this.menuRepository.findByRestaurant(restaurant.id, {
       activeOnly: true,
     });
 
     const activeMenus = menus
       .filter((menu) => menu.isActive && menu.restaurantId === restaurant.id)
-      .map(toPublicMenuSummaryDto);
+      .map((menu) => toPublicMenuSummaryDto(menu, activeLocale));
 
     return {
-      restaurant: toPublicRestaurantDto(restaurant),
+      restaurant: toPublicRestaurantDto(
+        restaurant,
+        activeLocale,
+        enabledLocales,
+      ),
       menus: activeMenus,
     };
   }
@@ -228,6 +371,7 @@ export class PublicQrService {
   async getPublicMenuDetail(
     slug: string,
     menuId: string,
+    requestedLocale?: string,
   ): Promise<PublicMenuPageData | null> {
     const normalizedSlug = slug.trim().toLowerCase();
     const normalizedMenuId = menuId.trim();
@@ -239,6 +383,14 @@ export class PublicQrService {
     if (!restaurant || !restaurant.isActive) {
       return null;
     }
+
+    const enabledLocales = normalizePublicEnabledLocales(
+      restaurant.enabledLocales,
+    );
+    const activeLocale = resolvePublicActiveLocale(
+      requestedLocale,
+      enabledLocales,
+    );
 
     const menus = await this.menuRepository.findByRestaurant(restaurant.id, {
       activeOnly: true,
@@ -268,7 +420,7 @@ export class PublicQrService {
       }
 
       const existing = productsByCategory.get(product.categoryId);
-      const mappedProduct = toPublicProductDto(product);
+      const mappedProduct = toPublicProductDto(product, activeLocale);
       if (existing) {
         existing.push(mappedProduct);
       } else {
@@ -291,13 +443,21 @@ export class PublicQrService {
         continue;
       }
 
-      categories.push(toPublicCategoryWithProductsDto(category, products));
+      categories.push(
+        toPublicCategoryWithProductsDto(category, products, activeLocale),
+      );
     }
 
     return {
-      restaurant: toPublicRestaurantDto(restaurant),
-      menus: activeMenus.map(toPublicMenuSummaryDto),
-      activeMenu: toPublicMenuSummaryDto(targetMenu),
+      restaurant: toPublicRestaurantDto(
+        restaurant,
+        activeLocale,
+        enabledLocales,
+      ),
+      menus: activeMenus.map((menu) =>
+        toPublicMenuSummaryDto(menu, activeLocale),
+      ),
+      activeMenu: toPublicMenuSummaryDto(targetMenu, activeLocale),
       categories,
     };
   }

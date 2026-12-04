@@ -1,3 +1,4 @@
+import type { LocalizedTextFields, TargetLocaleCode } from "../domain/common";
 import type { CreateMenuInput, Menu, UpdateMenuInput } from "../domain/menu";
 
 export interface IMenuRepository {
@@ -13,5 +14,10 @@ export interface IMenuRepository {
     ownerId: string,
     sortOrder: string,
   ): Promise<void>;
+  bulkUpdateLocaleTranslations(
+    ownerId: string,
+    locale: TargetLocaleCode,
+    entries: Array<{ id: string; fields: LocalizedTextFields }>,
+  ): Promise<number>;
   delete(id: string, ownerId: string): Promise<void>;
 }

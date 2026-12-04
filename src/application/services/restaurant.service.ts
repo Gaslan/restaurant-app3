@@ -15,6 +15,7 @@ import {
   ValidationError,
 } from "@/core/errors/domain-errors";
 import type {
+  IAnalyticsRepository,
   ICategoryRepository,
   IMenuRepository,
   IProductRepository,
@@ -211,6 +212,7 @@ export class RestaurantService {
     private readonly productRepository: IProductRepository,
     private readonly subscriptionService: SubscriptionService,
     private readonly storageService: IStorageService,
+    private readonly analyticsRepository: IAnalyticsRepository,
   ) {}
 
   async getUserRestaurants(userId: string): Promise<Restaurant[]> {
@@ -420,6 +422,8 @@ export class RestaurantService {
         menus.map((menu) => this.menuRepository.delete(menu.id, userId)),
       );
     }
+
+    await this.analyticsRepository.deleteByRestaurant(restaurant.id);
 
     await this.restaurantRepository.delete(restaurant.id, userId);
 

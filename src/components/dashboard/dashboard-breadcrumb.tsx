@@ -41,6 +41,13 @@ function resolveSegments(
     ];
   }
 
+  if (parts[0] === "analytics") {
+    return [
+      { label: restaurantName, href: basePath },
+      { label: tr.dashboard.analytics },
+    ];
+  }
+
   if (parts[0] === "menus") {
     if (parts[1] === "import") {
       return [
@@ -75,6 +82,13 @@ function resolveSegments(
     return [
       { label: restaurantName, href: basePath },
       { label: tr.dashboard.bulkPricingTitle },
+    ];
+  }
+
+  if (parts[0] === "translations") {
+    return [
+      { label: restaurantName, href: basePath },
+      { label: tr.dashboard.translations },
     ];
   }
 

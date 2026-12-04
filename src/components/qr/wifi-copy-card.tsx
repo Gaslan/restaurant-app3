@@ -4,16 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Eye, EyeOff, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import type { PublicRestaurantDto } from "@/application/services/public-qr.service";
-import { tr } from "@/lib/i18n/tr";
+import type { LocaleCode } from "@/core/domain";
+import { getQrDictionary } from "@/lib/i18n/qr-locales";
 
 interface WifiCopyCardProps {
   wifi?: PublicRestaurantDto["wifi"];
+  locale?: LocaleCode;
 }
 
-export function WifiCopyCard({ wifi }: WifiCopyCardProps) {
+export function WifiCopyCard({ wifi, locale = "tr" }: WifiCopyCardProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
+  const dict = getQrDictionary(locale);
 
   useEffect(() => {
     return () => {
@@ -34,7 +37,7 @@ export function WifiCopyCard({ wifi }: WifiCopyCardProps) {
     try {
       await navigator.clipboard.writeText(password);
       setCopied(true);
-      toast.success(tr.qr.wifiCopied);
+      toast.success(dict.wifiCopied);
       if (resetTimerRef.current !== null) {
         window.clearTimeout(resetTimerRef.current);
       }
@@ -43,7 +46,7 @@ export function WifiCopyCard({ wifi }: WifiCopyCardProps) {
         resetTimerRef.current = null;
       }, 2000);
     } catch {
-      toast.error(tr.qr.wifiCopyError);
+      toast.error(dict.wifiCopyError);
     }
   }
 
@@ -72,9 +75,9 @@ export function WifiCopyCard({ wifi }: WifiCopyCardProps) {
               className="text-xs font-medium"
               style={{ color: "var(--brand-muted-fg, var(--muted-foreground))" }}
             >
-              {tr.qr.wifiTitle}
+              {dict.wifiTitle}
             </p>
-            <p className="truncate text-sm font-semibold tracking-tight">
+            <p dir="ltr" className="truncate text-sm font-semibold tracking-tight">
               {wifi.ssid}
             </p>
           </div>
@@ -89,7 +92,7 @@ export function WifiCopyCard({ wifi }: WifiCopyCardProps) {
               color: "var(--brand-muted-fg, var(--muted-foreground))",
             }}
           >
-            {tr.qr.wifiOpenNetwork}
+            {dict.wifiOpenNetwork}
           </span>
         ) : null}
       </div>
@@ -104,12 +107,12 @@ export function WifiCopyCard({ wifi }: WifiCopyCardProps) {
         >
           <div className="min-w-0 flex-1">
             <span
-              className="mr-2 text-xs font-medium"
+              className="me-2 text-xs font-medium"
               style={{ color: "var(--brand-muted-fg, var(--muted-foreground))" }}
             >
-              {tr.qr.wifiPasswordLabel}:
+              {dict.wifiPasswordLabel}:
             </span>
-            <span className="break-all font-mono text-sm font-medium">
+            <span dir="ltr" className="break-all font-mono text-sm font-medium">
               {showPassword ? password : "••••••••"}
             </span>
           </div>
@@ -118,11 +121,7 @@ export function WifiCopyCard({ wifi }: WifiCopyCardProps) {
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={
-                showPassword
-                  ? tr.settings.guestFeatures.hidePassword
-                  : tr.settings.guestFeatures.showPassword
-              }
+              aria-label={showPassword ? dict.hidePassword : dict.showPassword}
               className="inline-flex size-8 items-center justify-center rounded-md border transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
               style={{
                 borderColor: "var(--brand-border, var(--border))",
@@ -151,7 +150,7 @@ export function WifiCopyCard({ wifi }: WifiCopyCardProps) {
               ) : (
                 <Copy className="size-3.5 shrink-0" />
               )}
-              <span>{tr.qr.wifiCopyButton}</span>
+              <span>{dict.wifiCopyButton}</span>
             </button>
           </div>
         </div>

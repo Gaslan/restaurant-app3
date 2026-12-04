@@ -5,7 +5,8 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ExternalLink, Navigation } from "lucide-react";
 import { sanitizeHexColor } from "@/components/qr/qr-brand-provider";
-import { tr } from "@/lib/i18n/tr";
+import type { LocaleCode } from "@/core/domain";
+import { getQrDictionary } from "@/lib/i18n/qr-locales";
 
 export interface PublicLocationMapProps {
   latitude: number;
@@ -13,6 +14,7 @@ export interface PublicLocationMapProps {
   restaurantName: string;
   primaryColor?: string;
   accentColor?: string;
+  locale?: LocaleCode;
 }
 
 function createStaticPinIcon(
@@ -41,7 +43,9 @@ export function PublicLocationMapInner({
   restaurantName,
   primaryColor = "#18181b",
   accentColor = "#d97706",
+  locale = "tr",
 }: PublicLocationMapProps) {
+  const dict = getQrDictionary(locale);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -114,7 +118,7 @@ export function PublicLocationMapInner({
           }}
         >
           <Navigation className="size-4 shrink-0" />
-          <span>{tr.qr.getDirections}</span>
+          <span>{dict.getDirections}</span>
         </a>
 
         <a
@@ -128,8 +132,8 @@ export function PublicLocationMapInner({
             backgroundColor: "var(--brand-surface-subtle, rgba(24,24,27,0.035))",
           }}
         >
-          <span>{tr.qr.openInOsm}</span>
-          <ExternalLink className="size-3.5 shrink-0" />
+          <span>{dict.openInOsm}</span>
+          <ExternalLink className="size-3.5 shrink-0 rtl:-scale-x-100" />
         </a>
       </div>
     </div>

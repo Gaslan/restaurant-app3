@@ -1,11 +1,16 @@
 import { ExternalLink, Star } from "lucide-react";
-import { tr } from "@/lib/i18n/tr";
+import type { LocaleCode } from "@/core/domain";
+import { getQrDictionary } from "@/lib/i18n/qr-locales";
 
 interface GoogleReviewCardProps {
   googleReviewUrl?: string;
+  locale?: LocaleCode;
 }
 
-export function GoogleReviewCard({ googleReviewUrl }: GoogleReviewCardProps) {
+export function GoogleReviewCard({
+  googleReviewUrl,
+  locale = "tr",
+}: GoogleReviewCardProps) {
   if (!googleReviewUrl) {
     return null;
   }
@@ -21,6 +26,8 @@ export function GoogleReviewCard({ googleReviewUrl }: GoogleReviewCardProps) {
   if (!isSafeHttps) {
     return null;
   }
+
+  const dict = getQrDictionary(locale);
 
   return (
     <a
@@ -46,18 +53,18 @@ export function GoogleReviewCard({ googleReviewUrl }: GoogleReviewCardProps) {
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold tracking-tight">
-            {tr.qr.googleReviewTitle}
+            {dict.googleReviewTitle}
           </p>
           <p
             className="text-xs"
             style={{ color: "var(--brand-muted-fg, var(--muted-foreground))" }}
           >
-            {tr.qr.googleReviewSubtitle}
+            {dict.googleReviewSubtitle}
           </p>
         </div>
       </div>
 
-      <ExternalLink className="size-4 shrink-0 opacity-70" />
+      <ExternalLink className="size-4 shrink-0 opacity-70 rtl:-scale-x-100" />
     </a>
   );
 }

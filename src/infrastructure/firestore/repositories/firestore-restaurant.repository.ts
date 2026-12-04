@@ -3,18 +3,26 @@ import {
   DEFAULT_RESTAURANT_CONTACTS,
   DEFAULT_RESTAURANT_LOCATION,
   DEFAULT_WEEKLY_WORKING_HOURS,
+  isTargetLocaleCode,
   type CreateRestaurantInput,
+  type LocaleCode,
   type Restaurant,
+  type TargetLocaleCode,
   type UpdateRestaurantInput,
 } from "@/core/domain";
 import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  ValidationError,
 } from "@/core/errors/domain-errors";
 import type { IRestaurantRepository } from "@/core/repositories";
 import { COLLECTIONS, getFirestoreDb } from "../client";
-import { mapRestaurant, stripUndefined } from "../mappers";
+import {
+  mapRestaurant,
+  normalizeEnabledLocales,
+  stripUndefined,
+} from "../mappers";
 
 export class FirestoreRestaurantRepository implements IRestaurantRepository {
   async findById(id: string): Promise<Restaurant | null> {
@@ -133,6 +141,7 @@ export class FirestoreRestaurantRepository implements IRestaurantRepository {
           },
         },
         isActive: input.isActive ?? true,
+        enabledLocales: normalizeEnabledLocales(input.enabledLocales),
         guestFeatures: input.guestFeatures,
         translations: input.translations,
         createdAt: now,
@@ -209,6 +218,73 @@ export class FirestoreRestaurantRepository implements IRestaurantRepository {
         ...updates,
       });
     });
+  }
+
+  async updateLocaleTranslation(
+    restaurantId: string,
+    ownerId: string,
+    locale: TargetLocaleCode,
+    fields: { slogan?: string },
+  ): Promise<void> {
+    if (!isTargetLocaleCode(locale)) {
+      throw new ValidationError("Geçersiz hedef dil kodu.");
+    }
+
+    const db = getFirestoreDb();
+    const restaurantRef = db
+      .collection(COLLECTIONS.RESTAURANTS)
+      .doc(restaurantId);
+
+    await db.runTransaction(async (tx) => {
+      const doc = await tx.get(restaurantRef);
+      if (!doc.exists) {
+        throw new NotFoundError("Restoran bulunamadı.");
+      }
+
+      const existingData = doc.data();
+      if (!existingData || existingData.ownerId !== ownerId) {
+        throw new ForbiddenError("Bu restoranı güncelleme yetkiniz yok.");
+      }
+
+      const trimmedSlogan = fields.slogan?.trim();
+      const localePayload = trimmedSlogan ? { description: trimmedSlogan } : {};
+
+      tx.update(restaurantRef, {
+        [`translations.${locale}`]: localePayload,
+        updatedAt: new Date(),
+      });
+    });
+  }
+
+  async updateEnabledLocales(
+    restaurantId: string,
+    ownerId: string,
+    enabledLocales: LocaleCode[],
+  ): Promise<LocaleCode[]> {
+    const normalized = normalizeEnabledLocales(enabledLocales);
+    const db = getFirestoreDb();
+    const restaurantRef = db
+      .collection(COLLECTIONS.RESTAURANTS)
+      .doc(restaurantId);
+
+    await db.runTransaction(async (tx) => {
+      const doc = await tx.get(restaurantRef);
+      if (!doc.exists) {
+        throw new NotFoundError("Restoran bulunamadı.");
+      }
+
+      const existingData = doc.data();
+      if (!existingData || existingData.ownerId !== ownerId) {
+        throw new ForbiddenError("Bu restoranı güncelleme yetkiniz yok.");
+      }
+
+      tx.update(restaurantRef, {
+        enabledLocales: normalized,
+        updatedAt: new Date(),
+      });
+    });
+
+    return normalized;
   }
 
   async delete(id: string, ownerId: string): Promise<void> {
