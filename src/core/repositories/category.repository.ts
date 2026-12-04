@@ -11,6 +11,7 @@ export interface ICategoryRepository {
     options?: { activeOnly?: boolean },
   ): Promise<Category[]>;
   create(input: CreateCategoryInput): Promise<Category>;
+  bulkCreate(items: CreateCategoryInput[]): Promise<Category[]>;
   update(
     id: string,
     ownerId: string,

@@ -44,6 +44,17 @@ export interface RestaurantContacts {
   socialLinks: RestaurantSocialLinks;
 }
 
+export interface RestaurantWifi {
+  ssid?: string;
+  password?: string;
+  isVisible: boolean;
+}
+
+export interface RestaurantGuestFeatures {
+  wifi?: RestaurantWifi;
+  googleReviewUrl?: string;
+}
+
 export const DEFAULT_RESTAURANT_BRANDING: RestaurantBranding = {
   primaryColor: "#18181b",
   accentColor: "#d97706",
@@ -91,6 +102,7 @@ export interface Restaurant extends BaseEntity {
   location: RestaurantLocation;
   workingHours: WeeklyWorkingHours;
   contacts: RestaurantContacts;
+  guestFeatures?: RestaurantGuestFeatures;
   isActive: boolean;
   translations?: TranslationMap;
 }
@@ -107,6 +119,7 @@ export interface CreateRestaurantInput {
   location?: Partial<RestaurantLocation>;
   workingHours?: Partial<WeeklyWorkingHours>;
   contacts?: Partial<RestaurantContacts>;
+  guestFeatures?: RestaurantGuestFeatures;
   isActive?: boolean;
   translations?: TranslationMap;
 }
@@ -122,6 +135,7 @@ export interface UpdateRestaurantInput {
   location?: RestaurantLocation;
   workingHours?: WeeklyWorkingHours;
   contacts?: RestaurantContacts;
+  guestFeatures?: RestaurantGuestFeatures;
   isActive?: boolean;
   translations?: TranslationMap;
 }

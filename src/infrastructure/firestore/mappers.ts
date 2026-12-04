@@ -20,11 +20,15 @@ import {
   type PlanCode,
   type PriceVariation,
   type Product,
+  type ProductOptionGroup,
+  type ProductOptionItem,
   type Restaurant,
   type RestaurantBranding,
   type RestaurantContacts,
+  type RestaurantGuestFeatures,
   type RestaurantLocation,
   type RestaurantSocialLinks,
+  type RestaurantWifi,
   type Subscription,
   type SubscriptionStatus,
   type TranslationMap,
@@ -280,6 +284,41 @@ function mapContacts(value: unknown): RestaurantContacts {
   return contacts;
 }
 
+function mapGuestFeatures(
+  value: unknown,
+): RestaurantGuestFeatures | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+
+  let wifi: RestaurantWifi | undefined;
+  if (isRecord(value.wifi)) {
+    const mappedWifi: RestaurantWifi = {
+      isVisible: asBoolean(value.wifi.isVisible, false),
+    };
+    const ssid = asOptionalString(value.wifi.ssid);
+    const password = asOptionalString(value.wifi.password);
+    if (ssid) {
+      mappedWifi.ssid = ssid;
+    }
+    if (password) {
+      mappedWifi.password = password;
+    }
+    wifi = mappedWifi;
+  }
+
+  const googleReviewUrl = asOptionalString(value.googleReviewUrl);
+
+  if (!wifi && !googleReviewUrl) {
+    return undefined;
+  }
+
+  return {
+    ...(wifi ? { wifi } : {}),
+    ...(googleReviewUrl ? { googleReviewUrl } : {}),
+  };
+}
+
 function mapVariations(value: unknown): PriceVariation[] {
   if (!Array.isArray(value)) {
     return [];
@@ -304,9 +343,71 @@ function mapVariations(value: unknown): PriceVariation[] {
   return variations;
 }
 
+function mapOptionItems(value: unknown): ProductOptionItem[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const items: ProductOptionItem[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) {
+      continue;
+    }
+    const id = asString(raw.id);
+    const label = asString(raw.label);
+    if (!id || !label) {
+      continue;
+    }
+    const option: ProductOptionItem = {
+      id,
+      label,
+      priceDelta: asNumber(raw.priceDelta, 0),
+    };
+    if (typeof raw.isDefault === "boolean") {
+      option.isDefault = raw.isDefault;
+    }
+    items.push(option);
+  }
+  return items;
+}
+
+function mapOptionGroups(value: unknown): ProductOptionGroup[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const groups: ProductOptionGroup[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) {
+      continue;
+    }
+    const id = asString(raw.id);
+    const name = asString(raw.name);
+    if (!id || !name) {
+      continue;
+    }
+    const selectionType =
+      raw.selectionType === "multiple" ? "multiple" : "single";
+    const group: ProductOptionGroup = {
+      id,
+      name,
+      selectionType,
+      required: asBoolean(raw.required, false),
+      options: mapOptionItems(raw.options),
+    };
+    if (typeof raw.minSelect === "number" && Number.isFinite(raw.minSelect)) {
+      group.minSelect = raw.minSelect;
+    }
+    if (typeof raw.maxSelect === "number" && Number.isFinite(raw.maxSelect)) {
+      group.maxSelect = raw.maxSelect;
+    }
+    groups.push(group);
+  }
+  return groups;
+}
+
 export function mapRestaurant(id: string, data: DocumentData): Restaurant {
   const currency = isCurrencyCode(data.currency) ? data.currency : "TRY";
   const translations = mapTranslations(data.translations);
+  const guestFeatures = mapGuestFeatures(data.guestFeatures);
 
   const restaurant: Restaurant = {
     id,
@@ -325,6 +426,10 @@ export function mapRestaurant(id: string, data: DocumentData): Restaurant {
     createdAt: toDate(data.createdAt),
     updatedAt: toDate(data.updatedAt),
   };
+
+  if (guestFeatures) {
+    restaurant.guestFeatures = guestFeatures;
+  }
 
   if (translations) {
     restaurant.translations = translations;
@@ -403,6 +508,7 @@ export function mapProduct(id: string, data: DocumentData): Product {
     price: asNumber(data.price, 0),
     image: mapImageAsset(data.image),
     variations: mapVariations(data.variations),
+    optionGroups: mapOptionGroups(data.optionGroups),
     allergenKeys,
     dietaryKeys,
     tagKeys,

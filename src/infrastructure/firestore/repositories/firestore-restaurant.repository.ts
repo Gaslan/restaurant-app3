@@ -133,6 +133,7 @@ export class FirestoreRestaurantRepository implements IRestaurantRepository {
           },
         },
         isActive: input.isActive ?? true,
+        guestFeatures: input.guestFeatures,
         translations: input.translations,
         createdAt: now,
         updatedAt: now,

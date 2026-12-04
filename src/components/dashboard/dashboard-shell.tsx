@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  Percent,
   QrCode,
   Store,
   UtensilsCrossed,
@@ -116,6 +117,12 @@ function DashboardShellInner({
       label: tr.dashboard.menus,
       href: `${basePath}/menus`,
       icon: UtensilsCrossed,
+      exact: false,
+    },
+    {
+      label: tr.dashboard.bulkPricing,
+      href: `${basePath}/pricing`,
+      icon: Percent,
       exact: false,
     },
     {

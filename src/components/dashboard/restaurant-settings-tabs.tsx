@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Clock,
   CopyCheck,
+  Eye,
+  EyeOff,
   Globe,
   Loader2,
   Mail,
@@ -17,8 +19,10 @@ import {
   Plus,
   Save,
   Share2,
+  Star,
   Store,
   Trash2,
+  Wifi,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -1184,6 +1188,19 @@ function ContactsTab({ restaurant, onSaved }: TabProps) {
     whatsapp: restaurant.contacts.socialLinks.whatsapp ?? "",
     website: restaurant.contacts.socialLinks.website ?? "",
   });
+  const [wifiVisible, setWifiVisible] = useState(
+    restaurant.guestFeatures?.wifi?.isVisible ?? false,
+  );
+  const [wifiSsid, setWifiSsid] = useState(
+    restaurant.guestFeatures?.wifi?.ssid ?? "",
+  );
+  const [wifiPassword, setWifiPassword] = useState(
+    restaurant.guestFeatures?.wifi?.password ?? "",
+  );
+  const [showWifiPassword, setShowWifiPassword] = useState(false);
+  const [googleReviewUrl, setGoogleReviewUrl] = useState(
+    restaurant.guestFeatures?.googleReviewUrl ?? "",
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
@@ -1232,6 +1249,14 @@ function ContactsTab({ restaurant, onSaved }: TabProps) {
           phones: cleanedPhones,
           email: email.trim(),
           socialLinks,
+          guestFeatures: {
+            wifi: {
+              isVisible: wifiVisible,
+              ssid: wifiSsid.trim(),
+              password: wifiPassword,
+            },
+            googleReviewUrl: googleReviewUrl.trim(),
+          },
         },
       });
 
@@ -1244,6 +1269,10 @@ function ContactsTab({ restaurant, onSaved }: TabProps) {
       }
 
       setPhones([...result.data.contacts.phones]);
+      setWifiVisible(result.data.guestFeatures?.wifi?.isVisible ?? false);
+      setWifiSsid(result.data.guestFeatures?.wifi?.ssid ?? "");
+      setWifiPassword(result.data.guestFeatures?.wifi?.password ?? "");
+      setGoogleReviewUrl(result.data.guestFeatures?.googleReviewUrl ?? "");
       onSaved(result.data);
       toast.success(tr.settings.saveSuccess);
       router.refresh();
@@ -1390,6 +1419,151 @@ function ContactsTab({ restaurant, onSaved }: TabProps) {
             {fieldErrors.socialLinks?.[0] ? (
               <p className="text-xs text-destructive">
                 {fieldErrors.socialLinks[0]}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Separator />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="space-y-1 lg:col-span-1">
+          <h3 className="text-base font-semibold tracking-tight text-foreground">
+            {tr.settings.guestFeatures.sectionTitle}
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            {tr.settings.guestFeatures.sectionDescription}
+          </p>
+        </div>
+
+        <Card className="border border-border ring-0 shadow-none lg:col-span-2">
+          <CardContent className="space-y-6 pt-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3.5 py-2.5">
+                <div className="flex items-start gap-2.5">
+                  <Wifi className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <div className="space-y-0.5">
+                    <Label
+                      htmlFor="guest-wifi-visible"
+                      className="text-sm font-medium"
+                    >
+                      {tr.settings.guestFeatures.wifiVisibleLabel}
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      {tr.settings.guestFeatures.wifiVisibleHint}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  id="guest-wifi-visible"
+                  checked={wifiVisible}
+                  disabled={isSaving}
+                  onCheckedChange={(checked) => {
+                    setWifiVisible(checked);
+                    clearError("guestFeatures");
+                  }}
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="guest-wifi-ssid">
+                    {tr.settings.guestFeatures.wifiSsidLabel}
+                  </Label>
+                  <Input
+                    id="guest-wifi-ssid"
+                    value={wifiSsid}
+                    maxLength={64}
+                    disabled={isSaving}
+                    placeholder={tr.settings.guestFeatures.wifiSsidPlaceholder}
+                    aria-invalid={Boolean(fieldErrors.guestFeatures?.length)}
+                    onChange={(event) => {
+                      setWifiSsid(event.target.value);
+                      clearError("guestFeatures");
+                    }}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="guest-wifi-password">
+                    {tr.settings.guestFeatures.wifiPasswordLabel}
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="guest-wifi-password"
+                      type={showWifiPassword ? "text" : "password"}
+                      value={wifiPassword}
+                      maxLength={64}
+                      disabled={isSaving}
+                      placeholder={
+                        tr.settings.guestFeatures.wifiPasswordPlaceholder
+                      }
+                      aria-invalid={Boolean(fieldErrors.guestFeatures?.length)}
+                      onChange={(event) => {
+                        setWifiPassword(event.target.value);
+                        clearError("guestFeatures");
+                      }}
+                      className="pr-10"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={isSaving}
+                      aria-label={
+                        showWifiPassword
+                          ? tr.settings.guestFeatures.hidePassword
+                          : tr.settings.guestFeatures.showPassword
+                      }
+                      onClick={() => setShowWifiPassword((prev) => !prev)}
+                      className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
+                    >
+                      {showWifiPassword ? (
+                        <EyeOff className="size-4" />
+                      ) : (
+                        <Eye className="size-4" />
+                      )}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {tr.settings.guestFeatures.wifiPasswordHint}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="guest-google-review-url"
+                className="flex items-center gap-1.5"
+              >
+                <Star className="size-3.5 text-muted-foreground" />
+                <span>{tr.settings.guestFeatures.googleReviewLabel}</span>
+              </Label>
+              <Input
+                id="guest-google-review-url"
+                type="url"
+                value={googleReviewUrl}
+                maxLength={500}
+                disabled={isSaving}
+                placeholder={tr.settings.guestFeatures.googleReviewPlaceholder}
+                aria-invalid={Boolean(fieldErrors.guestFeatures?.length)}
+                onChange={(event) => {
+                  setGoogleReviewUrl(event.target.value);
+                  clearError("guestFeatures");
+                }}
+              />
+              <p className="text-xs text-muted-foreground">
+                {tr.settings.guestFeatures.googleReviewHint}
+              </p>
+            </div>
+
+            {fieldErrors.guestFeatures?.[0] ? (
+              <p className="text-xs text-destructive">
+                {fieldErrors.guestFeatures[0]}
               </p>
             ) : null}
           </CardContent>

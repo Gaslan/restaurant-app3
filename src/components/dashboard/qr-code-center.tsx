@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   FileCode2,
+  FileText,
   Globe,
   ImageDown,
   Palette,
@@ -18,15 +19,10 @@ import {
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { QrPrintStudio } from "@/components/dashboard/qr-print-studio";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Restaurant } from "@/core/domain";
 import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
@@ -57,6 +53,7 @@ function triggerDownload(blob: Blob, filename: string) {
 }
 
 export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
+  const [activeTab, setActiveTab] = useState("pdf-studio");
   const [colorMode, setColorMode] = useState<QrColorMode>("brand");
   const [copied, setCopied] = useState(false);
 
@@ -142,7 +139,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
       {!restaurant.isActive ? (
         <div
           role="status"
-          className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:text-amber-200"
+          className="flex flex-col gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:text-amber-200"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -160,163 +157,196 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <Card className="border border-border ring-0 shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Globe className="size-4" />
-                <span>{tr.qr.linkCardTitle}</span>
-              </CardTitle>
-              <CardDescription>{tr.qr.linkCardDescription}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center rounded-lg border bg-muted/50 px-3.5 py-2.5">
-                <code className="break-all font-mono text-sm font-medium text-foreground">
-                  {publicUrl}
-                </code>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Button type="button" variant="outline" onClick={handleCopyUrl}>
-                  {copied ? (
-                    <Check className="size-4 text-emerald-600" />
-                  ) : (
-                    <Copy className="size-4" />
-                  )}
-                  <span>{copied ? "Kopyalandı" : tr.qr.copyLink}</span>
-                </Button>
-
-                <Link
-                  href={`/qr/${restaurant.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(buttonVariants({ variant: "default" }))}
-                >
-                  <span>{tr.qr.openInNewTab}</span>
-                  <ExternalLink className="size-4" />
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-border ring-0 shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Palette className="size-4" />
-                <span>{tr.qr.colorStyleTitle}</span>
-              </CardTitle>
-              <CardDescription>
-                Baskı zeminine göre marka renginizi veya klasik siyah-beyaz
-                stili seçin.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setColorMode("brand")}
-                  className={cn(
-                    "flex items-center justify-between rounded-xl border p-3.5 text-left transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    colorMode === "brand"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary"
-                      : "border-border hover:bg-muted/40",
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="size-6 shrink-0 rounded-full border border-border"
-                      style={{ backgroundColor: brandPrimary }}
-                    />
-                    <div>
-                      <p className="text-sm font-medium text-foreground">
-                        {tr.qr.colorStyleBrand}
-                      </p>
-                      <p className="font-mono text-xs text-muted-foreground">
-                        {brandPrimary}
-                      </p>
-                    </div>
-                  </div>
-                  {colorMode === "brand" ? (
-                    <Badge variant="default">Seçili</Badge>
-                  ) : null}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setColorMode("mono")}
-                  className={cn(
-                    "flex items-center justify-between rounded-xl border p-3.5 text-left transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    colorMode === "mono"
-                      ? "border-primary bg-primary/5 ring-1 ring-primary"
-                      : "border-border hover:bg-muted/40",
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="size-6 shrink-0 rounded-full border border-border"
-                      style={{ backgroundColor: "#000000" }}
-                    />
-                    <div>
-                      <p className="text-sm font-medium text-foreground">
-                        {tr.qr.colorStyleMono}
-                      </p>
-                      <p className="font-mono text-xs text-muted-foreground">
-                        #000000
-                      </p>
-                    </div>
-                  </div>
-                  {colorMode === "mono" ? (
-                    <Badge variant="default">Seçili</Badge>
-                  ) : null}
-                </button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-border ring-0 shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Download className="size-4" />
-                <span>{tr.qr.downloadSectionTitle}</span>
-              </CardTitle>
-              <CardDescription>
-                {tr.qr.downloadSectionDescription}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-3">
-              <Button type="button" size="lg" onClick={handleDownloadPng}>
-                <ImageDown className="size-4" />
-                <span>{tr.qr.downloadPng}</span>
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={handleDownloadSvg}
-              >
-                <FileCode2 className="size-4" />
-                <span>{tr.qr.downloadSvg}</span>
-              </Button>
-            </CardContent>
-          </Card>
+      {/* Üst Bağlantı Paylaşım Şeridi */}
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <Globe className="size-4 shrink-0 text-muted-foreground" />
+            <span>{tr.qr.linkCardTitle}</span>
+          </div>
+          <p className="truncate font-mono text-xs text-muted-foreground">
+            {publicUrl}
+          </p>
         </div>
 
-        <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-6">
-            <Card className="border border-border ring-0 shadow-none">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <QrCode className="size-4" />
-                  <span>{tr.qr.tableCardPreviewTitle}</span>
-                </CardTitle>
-                <CardDescription>
-                  Masalara yerleştirilecek kart görünümü.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCopyUrl}
+          >
+            {copied ? (
+              <Check className="size-4 text-emerald-600" />
+            ) : (
+              <Copy className="size-4" />
+            )}
+            <span>{copied ? "Kopyalandı" : tr.qr.copyLink}</span>
+          </Button>
+
+          <Link
+            href={`/qr/${restaurant.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ variant: "default", size: "sm" }))}
+          >
+            <span>{tr.qr.openInNewTab}</span>
+            <ExternalLink className="size-4" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Baskıya Hazır PDF Stüdyosu & Hızlı PNG/SVG Sekmeleri */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (typeof value === "string") {
+            setActiveTab(value);
+          }
+        }}
+        className="space-y-6"
+      >
+        <div className="max-w-full overflow-x-auto border-b border-border pb-1">
+          <TabsList variant="line" className="h-auto w-max gap-1">
+            <TabsTrigger value="pdf-studio" className="gap-2 px-3 py-2">
+              <FileText className="size-4" />
+              <span>{tr.qr.printStudio.tabPdfStudio}</span>
+            </TabsTrigger>
+            <TabsTrigger value="quick-export" className="gap-2 px-3 py-2">
+              <QrCode className="size-4" />
+              <span>{tr.qr.printStudio.tabQuickExport}</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="pdf-studio">
+          <QrPrintStudio restaurant={restaurant} publicUrl={publicUrl} />
+        </TabsContent>
+
+        <TabsContent value="quick-export">
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-6 lg:col-span-7">
+              <div className="space-y-4 rounded-lg border border-border bg-card p-5">
+                <div className="space-y-1">
+                  <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+                    <Palette className="size-4" />
+                    <span>{tr.qr.colorStyleTitle}</span>
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Baskı zeminine göre marka renginizi veya klasik siyah-beyaz
+                    stili seçin.
+                  </p>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setColorMode("brand")}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg border p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      colorMode === "brand"
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:bg-muted/40",
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="size-6 shrink-0 rounded-full border border-border"
+                        style={{ backgroundColor: brandPrimary }}
+                      />
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          {tr.qr.colorStyleBrand}
+                        </p>
+                        <p className="font-mono text-xs text-muted-foreground">
+                          {brandPrimary}
+                        </p>
+                      </div>
+                    </div>
+                    {colorMode === "brand" ? (
+                      <Badge variant="default">Seçili</Badge>
+                    ) : null}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setColorMode("mono")}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg border p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      colorMode === "mono"
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:bg-muted/40",
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="size-6 shrink-0 rounded-full border border-border"
+                        style={{ backgroundColor: "#000000" }}
+                      />
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          {tr.qr.colorStyleMono}
+                        </p>
+                        <p className="font-mono text-xs text-muted-foreground">
+                          #000000
+                        </p>
+                      </div>
+                    </div>
+                    {colorMode === "mono" ? (
+                      <Badge variant="default">Seçili</Badge>
+                    ) : null}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-4 rounded-lg border border-border bg-card p-5">
+                <div className="space-y-1">
+                  <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+                    <Download className="size-4" />
+                    <span>{tr.qr.downloadSectionTitle}</span>
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {tr.qr.downloadSectionDescription}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="tabular-nums"
+                    onClick={handleDownloadPng}
+                  >
+                    <ImageDown className="size-4" />
+                    <span>{tr.qr.downloadPng}</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={handleDownloadSvg}
+                  >
+                    <FileCode2 className="size-4" />
+                    <span>{tr.qr.downloadSvg}</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="space-y-4 rounded-lg border border-border bg-card p-5 lg:sticky lg:top-6">
+                <div className="space-y-1">
+                  <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+                    <QrCode className="size-4" />
+                    <span>{tr.qr.tableCardPreviewTitle}</span>
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Masalara yerleştirilecek kart görünümü.
+                  </p>
+                </div>
+
+                <div className="overflow-hidden rounded-lg border border-border bg-card text-card-foreground">
                   <div
                     className="h-2.5 w-full"
                     style={{
@@ -325,13 +355,14 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                   />
 
                   <div className="flex flex-col items-center space-y-4 px-6 py-7 text-center">
-                    <div className="flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background">
+                    <div className="flex size-16 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
                       {restaurant.logo ? (
                         <Image
                           src={restaurant.logo.url}
                           alt={restaurant.name}
                           width={64}
                           height={64}
+                          unoptimized
                           className="size-full object-contain p-1.5"
                         />
                       ) : (
@@ -345,9 +376,9 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                     </div>
 
                     <div className="space-y-1">
-                      <h2 className="text-lg font-bold tracking-tight text-foreground">
+                      <h3 className="text-lg font-semibold tracking-tight text-foreground">
                         {restaurant.name}
-                      </h2>
+                      </h3>
                       {restaurant.description ? (
                         <p className="mx-auto max-w-xs text-xs leading-relaxed text-muted-foreground">
                           {restaurant.description}
@@ -355,7 +386,7 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                       ) : null}
                     </div>
 
-                    <div className="rounded-2xl border border-border bg-background p-4">
+                    <div className="rounded-lg border border-border bg-background p-4">
                       <QRCodeSVG
                         value={publicUrl}
                         size={212}
@@ -380,11 +411,11 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
 
       {/* Yüksek çözünürlüklü PNG ve temiz vektörel SVG dışa aktarımı için gizli render alanı */}
       <div className="sr-only" aria-hidden="true">

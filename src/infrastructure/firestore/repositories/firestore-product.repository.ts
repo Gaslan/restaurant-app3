@@ -1,12 +1,19 @@
 import type {
   CreateProductInput,
   Product,
+  ProductPricePatch,
   UpdateProductInput,
 } from "@/core/domain";
 import { ForbiddenError, NotFoundError } from "@/core/errors/domain-errors";
 import type { IProductRepository } from "@/core/repositories";
 import { COLLECTIONS, getFirestoreDb } from "../client";
 import { mapProduct, stripUndefined } from "../mappers";
+
+const FIRESTORE_BATCH_CHUNK_SIZE = 400;
+
+function compareSortOrder(a: Product, b: Product): number {
+  return a.sortOrder < b.sortOrder ? -1 : a.sortOrder > b.sortOrder ? 1 : 0;
+}
 
 export class FirestoreProductRepository implements IProductRepository {
   async findById(id: string): Promise<Product | null> {
@@ -17,6 +24,30 @@ export class FirestoreProductRepository implements IProductRepository {
     }
     const data = doc.data();
     return data ? mapProduct(doc.id, data) : null;
+  }
+
+  async findAllByRestaurant(restaurantId: string): Promise<Product[]> {
+    const db = getFirestoreDb();
+    const snapshot = await db
+      .collection(COLLECTIONS.PRODUCTS)
+      .where("restaurantId", "==", restaurantId)
+      .get();
+
+    return snapshot.docs
+      .map((doc) => mapProduct(doc.id, doc.data()))
+      .sort(compareSortOrder);
+  }
+
+  async findAllByMenu(menuId: string): Promise<Product[]> {
+    const db = getFirestoreDb();
+    const snapshot = await db
+      .collection(COLLECTIONS.PRODUCTS)
+      .where("menuId", "==", menuId)
+      .get();
+
+    return snapshot.docs
+      .map((doc) => mapProduct(doc.id, doc.data()))
+      .sort(compareSortOrder);
   }
 
   async findByCategory(categoryId: string): Promise<Product[]> {
@@ -31,17 +62,7 @@ export class FirestoreProductRepository implements IProductRepository {
   }
 
   async findByMenu(menuId: string): Promise<Product[]> {
-    const db = getFirestoreDb();
-    const snapshot = await db
-      .collection(COLLECTIONS.PRODUCTS)
-      .where("menuId", "==", menuId)
-      .get();
-
-    return snapshot.docs
-      .map((doc) => mapProduct(doc.id, doc.data()))
-      .sort((a, b) =>
-        a.sortOrder < b.sortOrder ? -1 : a.sortOrder > b.sortOrder ? 1 : 0,
-      );
+    return this.findAllByMenu(menuId);
   }
 
   async findActiveByMenu(menuId: string): Promise<Product[]> {
@@ -71,6 +92,7 @@ export class FirestoreProductRepository implements IProductRepository {
       price: input.price,
       image: input.image ?? null,
       variations: input.variations ?? [],
+      optionGroups: input.optionGroups ?? [],
       allergenKeys: input.allergenKeys ?? [],
       dietaryKeys: input.dietaryKeys ?? [],
       tagKeys: input.tagKeys ?? [],
@@ -84,6 +106,62 @@ export class FirestoreProductRepository implements IProductRepository {
 
     await ref.set(payload);
     return mapProduct(ref.id, payload);
+  }
+
+  async bulkCreate(items: CreateProductInput[]): Promise<Product[]> {
+    if (items.length === 0) {
+      return [];
+    }
+
+    const db = getFirestoreDb();
+    const collection = db.collection(COLLECTIONS.PRODUCTS);
+    const now = new Date();
+    const created: Product[] = [];
+
+    for (
+      let index = 0;
+      index < items.length;
+      index += FIRESTORE_BATCH_CHUNK_SIZE
+    ) {
+      const chunk = items.slice(index, index + FIRESTORE_BATCH_CHUNK_SIZE);
+      const batch = db.batch();
+      const pending: Array<{ id: string; payload: Record<string, unknown> }> =
+        [];
+
+      for (const item of chunk) {
+        const ref = collection.doc();
+        const payload = stripUndefined({
+          restaurantId: item.restaurantId,
+          menuId: item.menuId,
+          categoryId: item.categoryId,
+          ownerId: item.ownerId,
+          name: item.name,
+          description: item.description ?? "",
+          price: item.price,
+          image: item.image ?? null,
+          variations: item.variations ?? [],
+          optionGroups: item.optionGroups ?? [],
+          allergenKeys: item.allergenKeys ?? [],
+          dietaryKeys: item.dietaryKeys ?? [],
+          tagKeys: item.tagKeys ?? [],
+          isActive: item.isActive ?? true,
+          isSoldOut: item.isSoldOut ?? false,
+          sortOrder: item.sortOrder,
+          translations: item.translations,
+          createdAt: now,
+          updatedAt: now,
+        });
+        batch.set(ref, payload);
+        pending.push({ id: ref.id, payload });
+      }
+
+      await batch.commit();
+      for (const entry of pending) {
+        created.push(mapProduct(entry.id, entry.payload));
+      }
+    }
+
+    return created;
   }
 
   async update(
@@ -153,6 +231,74 @@ export class FirestoreProductRepository implements IProductRepository {
         updatedAt: new Date(),
       });
     });
+  }
+
+  async bulkUpdatePrices(
+    ownerId: string,
+    patches: ProductPricePatch[],
+  ): Promise<number> {
+    if (patches.length === 0) {
+      return 0;
+    }
+
+    const deduplicatedMap = new Map<string, ProductPricePatch>();
+    for (const patch of patches) {
+      deduplicatedMap.set(patch.productId, patch);
+    }
+    const uniquePatches = Array.from(deduplicatedMap.values());
+
+    const db = getFirestoreDb();
+    const collection = db.collection(COLLECTIONS.PRODUCTS);
+
+    const chunks: ProductPricePatch[][] = [];
+    for (
+      let index = 0;
+      index < uniquePatches.length;
+      index += FIRESTORE_BATCH_CHUNK_SIZE
+    ) {
+      chunks.push(
+        uniquePatches.slice(index, index + FIRESTORE_BATCH_CHUNK_SIZE),
+      );
+    }
+
+    // Yazma öncesi tüm parçalardaki dokümanların varlığını ve ownerId eşleşmesini doğrula.
+    // Tek kayıt bile yetkisiz veya eksikse hiçbir batch commit edilmeden işlem iptal edilir.
+    for (const chunk of chunks) {
+      const refs = chunk.map((patch) => collection.doc(patch.productId));
+      const snapshots = await db.getAll(...refs);
+
+      for (const snapshot of snapshots) {
+        if (!snapshot.exists) {
+          throw new NotFoundError("Güncellenecek ürünlerden biri bulunamadı.");
+        }
+        const data = snapshot.data();
+        if (!data || data.ownerId !== ownerId) {
+          throw new ForbiddenError(
+            "Bu ürünlerin fiyatını güncelleme yetkiniz bulunmuyor.",
+          );
+        }
+      }
+    }
+
+    const now = new Date();
+    for (const chunk of chunks) {
+      const batch = db.batch();
+      for (const patch of chunk) {
+        const ref = collection.doc(patch.productId);
+        batch.update(
+          ref,
+          stripUndefined({
+            price: patch.price,
+            variations: patch.variations,
+            optionGroups: patch.optionGroups,
+            updatedAt: now,
+          }),
+        );
+      }
+      await batch.commit();
+    }
+
+    return uniquePatches.length;
   }
 
   async delete(id: string, ownerId: string): Promise<void> {

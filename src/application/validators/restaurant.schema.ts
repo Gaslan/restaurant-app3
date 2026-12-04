@@ -286,6 +286,48 @@ const optionalWebsiteSchema = z
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
 
+const optionalGoogleReviewUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "Google Yorum bağlantısı en fazla 500 karakter olabilir.")
+  .refine((value) => {
+    if (!value) return true;
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Google Yorum bağlantısı https:// ile başlayan geçerli bir URL olmalıdır.")
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined));
+
+export const restaurantWifiSchema = z
+  .object({
+    isVisible: z.boolean().default(false),
+    ssid: z
+      .string()
+      .trim()
+      .max(64, "Wi-Fi ağ adı en fazla 64 karakter olabilir.")
+      .optional()
+      .transform((value) => (value && value.length > 0 ? value : undefined)),
+    password: z
+      .string()
+      .max(64, "Wi-Fi şifresi en fazla 64 karakter olabilir.")
+      .optional()
+      .transform((value) => (value && value.length > 0 ? value : undefined)),
+  })
+  .refine((val) => !val.isVisible || Boolean(val.ssid && val.ssid.length > 0), {
+    message:
+      "Wi-Fi bilgisini QR menüde göstermek için ağ adı (SSID) zorunludur.",
+    path: ["ssid"],
+  });
+
+export const updateRestaurantGuestFeaturesSchema = z.object({
+  wifi: restaurantWifiSchema.optional(),
+  googleReviewUrl: optionalGoogleReviewUrlSchema,
+});
+
 export const updateRestaurantContactsSchema = z.object({
   phones: z
     .array(
@@ -306,6 +348,7 @@ export const updateRestaurantContactsSchema = z.object({
     whatsapp: optionalSafeSocialValueSchema,
     website: optionalWebsiteSchema,
   }),
+  guestFeatures: updateRestaurantGuestFeaturesSchema.optional(),
 });
 
 export type UpdateRestaurantGeneralInput = z.output<
@@ -328,6 +371,9 @@ export type UpdateRestaurantWorkingHoursInput = z.output<
 >;
 export type UpdateRestaurantContactsInput = z.output<
   typeof updateRestaurantContactsSchema
+>;
+export type UpdateRestaurantGuestFeaturesInput = z.output<
+  typeof updateRestaurantGuestFeaturesSchema
 >;
 
 export type UpdateRestaurantSettingsPayload =
@@ -354,4 +400,8 @@ export type UpdateRestaurantSettingsPayload =
   | {
       section: "contacts";
       data: z.input<typeof updateRestaurantContactsSchema>;
+    }
+  | {
+      section: "guestFeatures";
+      data: z.input<typeof updateRestaurantGuestFeaturesSchema>;
     };

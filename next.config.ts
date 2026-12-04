@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
 
   cacheComponents: true,
   partialPrefetching: true,
+  outputFileTracingIncludes: {
+    "/api/dashboard/restaurants/[restaurantId]/qr/pdf": [
+      "./src/infrastructure/pdf/fonts/**/*",
+    ],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "6mb",

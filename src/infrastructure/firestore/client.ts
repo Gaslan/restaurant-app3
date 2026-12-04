@@ -14,6 +14,7 @@ export const COLLECTIONS = {
   CATEGORIES: "categories",
   PRODUCTS: "products",
   SUBSCRIPTIONS: "subscriptions",
+  AI_USAGE: "ai_usage",
 } as const;
 
 interface GlobalFirestoreCache {

@@ -44,13 +44,10 @@ function QrPageSkeleton() {
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
+      <Skeleton className="h-16 rounded-lg" />
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <Skeleton className="h-44 rounded-xl" />
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-36 rounded-xl" />
-        </div>
-        <Skeleton className="h-[460px] rounded-xl lg:col-span-5" />
+        <Skeleton className="h-[520px] rounded-lg lg:col-span-5" />
+        <Skeleton className="h-[520px] rounded-lg lg:col-span-7" />
       </div>
     </div>
   );

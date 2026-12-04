@@ -1,126 +1,216 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import {
-  ArrowRight,
-  Layers,
-  QrCode,
-  ShieldCheck,
-  UtensilsCrossed,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { unstable_rethrow } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { MarketingNavbar } from "@/components/marketing/marketing-navbar";
+import { MarketingHero } from "@/components/marketing/marketing-hero";
+import { MarketingFeatures } from "@/components/marketing/marketing-features";
+import { MarketingHowItWorks } from "@/components/marketing/marketing-how-it-works";
+import { MarketingPricing } from "@/components/marketing/marketing-pricing";
+import { MarketingFaq } from "@/components/marketing/marketing-faq";
+import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { getServerSession } from "@/infrastructure/auth/session";
 import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
 
-async function AuthenticatedHomeRedirect() {
-  const session = await getServerSession();
-  if (session) {
-    redirect("/dashboard");
+export const metadata: Metadata = {
+  title: `${tr.common.appName} — Restoranlar İçin Yeni Nesil QR Menü ve Yönetim Paneli`,
+  description:
+    "Kağıt menünüzü dakikalar içinde canlı QR menüye dönüştürün. AI ile fotoğraftan menü aktarma, anlık toplu fiyat güncelleme, TGK 14 alerjen filtresi ve baskıya hazır A6/masa çadırı PDF.",
+  openGraph: {
+    type: "website",
+    locale: "tr_TR",
+    title: `${tr.common.appName} — Restoranlar İçin Yeni Nesil QR Menü ve Yönetim Paneli`,
+    description:
+      "AI ile fotoğraftan menü aktarma, anlık toplu fiyat güncelleme, TGK 14 alerjen uyumu ve baskıya hazır A6/masa çadırı PDF çıktısı ile dijital QR menünüzü hemen yayınlayın.",
+  },
+};
+
+const getSafeSession = cache(async () => {
+  try {
+    return await getServerSession();
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
   }
-  return null;
+});
+
+function GuestNavbarActions() {
+  return (
+    <>
+      <Link
+        href="/login"
+        className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
+      >
+        Giriş Yap
+      </Link>
+      <Link
+        href="/login"
+        className={cn(buttonVariants({ variant: "default", size: "sm" }))}
+      >
+        Ücretsiz Başla
+      </Link>
+    </>
+  );
 }
 
-const FEATURES = [
-  {
-    icon: QrCode,
-    title: "Anında QR Menü",
-    description:
-      "Özel web adresinizle müşterilerinize hızlı, mobil uyumlu ve sade bir dijital menü sunun.",
-  },
-  {
-    icon: Layers,
-    title: "Çoklu Menü ve Şube",
-    description:
-      "Restoranlarınızı, menülerinizi, kategorilerinizi ve ürün seçeneklerinizi tek yerden yönetin.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Güvenli Bulut Altyapısı",
-    description:
-      "Google hesabınızla saniyeler içinde giriş yapın, verilerinizi güvenle saklayın.",
-  },
-] as const;
+async function NavbarActions() {
+  const session = await getSafeSession();
+  if (session) {
+    return (
+      <Link
+        href="/dashboard"
+        className={cn(buttonVariants({ variant: "default", size: "sm" }))}
+      >
+        Panele Git
+      </Link>
+    );
+  }
+  return <GuestNavbarActions />;
+}
+
+function GuestHeroPrimaryCta() {
+  return (
+    <Link
+      href="/login"
+      className={cn(
+        buttonVariants({ variant: "default", size: "lg" }),
+        "h-11 gap-2 px-5",
+      )}
+    >
+      <span>Ücretsiz Restoranını Oluştur</span>
+      <ArrowRight className="size-4" />
+    </Link>
+  );
+}
+
+async function HeroPrimaryCta() {
+  const session = await getSafeSession();
+  if (session) {
+    return (
+      <Link
+        href="/dashboard"
+        className={cn(
+          buttonVariants({ variant: "default", size: "lg" }),
+          "h-11 gap-2 px-5",
+        )}
+      >
+        <span>Panele Git</span>
+        <ArrowRight className="size-4" />
+      </Link>
+    );
+  }
+  return <GuestHeroPrimaryCta />;
+}
+
+function GuestFreePlanCta() {
+  return (
+    <Link
+      href="/login"
+      className={cn(buttonVariants({ variant: "default" }), "w-full")}
+    >
+      Ücretsiz Başla
+    </Link>
+  );
+}
+
+async function FreePlanCta() {
+  const session = await getSafeSession();
+  if (session) {
+    return (
+      <Link
+        href="/dashboard"
+        className={cn(buttonVariants({ variant: "default" }), "w-full")}
+      >
+        Panele Git
+      </Link>
+    );
+  }
+  return <GuestFreePlanCta />;
+}
+
+function GuestFooterCta() {
+  return (
+    <Link
+      href="/login"
+      className={cn(
+        buttonVariants({ variant: "default", size: "lg" }),
+        "h-11 gap-2 px-5",
+      )}
+    >
+      <span>Ücretsiz Başla</span>
+      <ArrowRight className="size-4" />
+    </Link>
+  );
+}
+
+async function FooterCta() {
+  const session = await getSafeSession();
+  if (session) {
+    return (
+      <Link
+        href="/dashboard"
+        className={cn(
+          buttonVariants({ variant: "default", size: "lg" }),
+          "h-11 gap-2 px-5",
+        )}
+      >
+        <span>Panele Git</span>
+        <ArrowRight className="size-4" />
+      </Link>
+    );
+  }
+  return <GuestFooterCta />;
+}
 
 export default function HomePage() {
+  const rawDemoSlug = process.env.NEXT_PUBLIC_DEMO_QR_SLUG?.trim();
+  const demoSlug = rawDemoSlug && rawDemoSlug.length > 0 ? rawDemoSlug : null;
+
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <Suspense fallback={null}>
-        <AuthenticatedHomeRedirect />
-      </Suspense>
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground">
+      <MarketingNavbar
+        actionsSlot={
+          <Suspense fallback={<GuestNavbarActions />}>
+            <NavbarActions />
+          </Suspense>
+        }
+      />
 
-      <header className="border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 font-semibold tracking-tight text-foreground"
-          >
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <UtensilsCrossed className="size-4" />
-            </span>
-            <span>{tr.common.appName}</span>
-          </Link>
+      <main className="flex-1">
+        <MarketingHero
+          demoSlug={demoSlug}
+          primaryCtaSlot={
+            <Suspense fallback={<GuestHeroPrimaryCta />}>
+              <HeroPrimaryCta />
+            </Suspense>
+          }
+        />
 
-          <Link
-            href="/login"
-            className={cn(buttonVariants({ variant: "default", size: "sm" }))}
-          >
-            {tr.home.ctaLogin}
-          </Link>
-        </div>
-      </header>
+        <MarketingFeatures />
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-12 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <Badge variant="secondary" className="mb-4">
-            {tr.home.badge}
-          </Badge>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            {tr.home.title}
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            {tr.home.description}
-          </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/login"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "h-11 px-6 text-sm",
-              )}
-            >
-              <span>{tr.home.ctaLogin}</span>
-              <ArrowRight className="size-4" />
-            </Link>
-          </div>
-        </div>
+        <MarketingHowItWorks />
 
-        <div className="mt-14 grid gap-4 sm:grid-cols-3">
-          {FEATURES.map((feature) => {
-            const Icon = feature.icon;
-            return (
-              <Card key={feature.title} className="border border-border ring-0 shadow-none">
-                <CardHeader className="space-y-2">
-                  <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground">
-                    <Icon className="size-4" />
-                  </div>
-                  <CardTitle className="text-base">{feature.title}</CardTitle>
-                  <CardDescription className="leading-relaxed">
-                    {feature.description}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            );
-          })}
-        </div>
+        <MarketingPricing
+          freePlanCtaSlot={
+            <Suspense fallback={<GuestFreePlanCta />}>
+              <FreePlanCta />
+            </Suspense>
+          }
+        />
+
+        <MarketingFaq />
       </main>
+
+      <MarketingFooter
+        ctaSlot={
+          <Suspense fallback={<GuestFooterCta />}>
+            <FooterCta />
+          </Suspense>
+        }
+      />
     </div>
   );
 }

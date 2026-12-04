@@ -32,6 +32,11 @@ export interface PublicRestaurantDto {
   location: RestaurantLocation;
   workingHours: WeeklyWorkingHours;
   contacts: RestaurantContacts;
+  wifi?: {
+    ssid: string;
+    password?: string;
+  };
+  googleReviewUrl?: string;
 }
 
 export interface PublicMenuSummaryDto {
@@ -78,6 +83,29 @@ export interface PublicMenuPageData {
 }
 
 function toPublicRestaurantDto(restaurant: Restaurant): PublicRestaurantDto {
+  const rawWifi = restaurant.guestFeatures?.wifi;
+  const trimmedSsid = rawWifi?.ssid?.trim();
+  const wifi =
+    rawWifi?.isVisible === true && trimmedSsid
+      ? {
+          ssid: trimmedSsid,
+          ...(rawWifi.password ? { password: rawWifi.password } : {}),
+        }
+      : undefined;
+
+  const rawReviewUrl = restaurant.guestFeatures?.googleReviewUrl?.trim();
+  let googleReviewUrl: string | undefined;
+  if (rawReviewUrl) {
+    try {
+      const parsed = new URL(rawReviewUrl);
+      if (parsed.protocol === "https:") {
+        googleReviewUrl = rawReviewUrl;
+      }
+    } catch {
+      googleReviewUrl = undefined;
+    }
+  }
+
   return {
     id: restaurant.id,
     name: restaurant.name,
@@ -112,6 +140,8 @@ function toPublicRestaurantDto(restaurant: Restaurant): PublicRestaurantDto {
       email: restaurant.contacts.email,
       socialLinks: { ...restaurant.contacts.socialLinks },
     },
+    ...(wifi ? { wifi } : {}),
+    ...(googleReviewUrl ? { googleReviewUrl } : {}),
   };
 }
 

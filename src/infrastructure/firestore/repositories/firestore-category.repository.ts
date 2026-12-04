@@ -8,6 +8,8 @@ import type { ICategoryRepository } from "@/core/repositories";
 import { COLLECTIONS, getFirestoreDb } from "../client";
 import { mapCategory, stripUndefined } from "../mappers";
 
+const FIRESTORE_BATCH_CHUNK_SIZE = 400;
+
 export class FirestoreCategoryRepository implements ICategoryRepository {
   async findById(id: string): Promise<Category | null> {
     const db = getFirestoreDb();
@@ -57,6 +59,54 @@ export class FirestoreCategoryRepository implements ICategoryRepository {
 
     await ref.set(payload);
     return mapCategory(ref.id, payload);
+  }
+
+  async bulkCreate(items: CreateCategoryInput[]): Promise<Category[]> {
+    if (items.length === 0) {
+      return [];
+    }
+
+    const db = getFirestoreDb();
+    const collection = db.collection(COLLECTIONS.CATEGORIES);
+    const now = new Date();
+    const created: Category[] = [];
+
+    for (
+      let index = 0;
+      index < items.length;
+      index += FIRESTORE_BATCH_CHUNK_SIZE
+    ) {
+      const chunk = items.slice(index, index + FIRESTORE_BATCH_CHUNK_SIZE);
+      const batch = db.batch();
+      const pending: Array<{ id: string; payload: Record<string, unknown> }> =
+        [];
+
+      for (const item of chunk) {
+        const ref = collection.doc();
+        const payload = stripUndefined({
+          restaurantId: item.restaurantId,
+          menuId: item.menuId,
+          ownerId: item.ownerId,
+          name: item.name,
+          description: item.description ?? "",
+          image: item.image ?? null,
+          isActive: item.isActive ?? true,
+          sortOrder: item.sortOrder,
+          translations: item.translations,
+          createdAt: now,
+          updatedAt: now,
+        });
+        batch.set(ref, payload);
+        pending.push({ id: ref.id, payload });
+      }
+
+      await batch.commit();
+      for (const entry of pending) {
+        created.push(mapCategory(entry.id, entry.payload));
+      }
+    }
+
+    return created;
   }
 
   async update(

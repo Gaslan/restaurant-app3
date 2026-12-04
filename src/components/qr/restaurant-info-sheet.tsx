@@ -13,8 +13,10 @@ import {
   X,
 } from "lucide-react";
 import type { PublicRestaurantDto } from "@/application/services/public-qr.service";
+import { GoogleReviewCard } from "@/components/qr/google-review-card";
 import { PublicLocationMap } from "@/components/qr/public-location-map";
 import { useMediaQuery } from "@/components/qr/use-media-query";
+import { WifiCopyCard } from "@/components/qr/wifi-copy-card";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -272,9 +274,19 @@ export function RestaurantInfoContent({
   const districtCity = [district, city].filter(Boolean).join(" / ");
   const hasAddressText = Boolean(address || districtCity);
   const hasCoordinates = latitude !== null && longitude !== null;
+  const hasGuestFeatures = Boolean(
+    restaurant.wifi || restaurant.googleReviewUrl,
+  );
 
   return (
     <div className="space-y-6">
+      {hasGuestFeatures ? (
+        <section className="space-y-3">
+          <WifiCopyCard wifi={restaurant.wifi} />
+          <GoogleReviewCard googleReviewUrl={restaurant.googleReviewUrl} />
+        </section>
+      ) : null}
+
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

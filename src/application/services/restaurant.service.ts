@@ -30,6 +30,7 @@ import {
   updateRestaurantContactsSchema,
   updateRestaurantGeneralAndBrandingSchema,
   updateRestaurantGeneralSchema,
+  updateRestaurantGuestFeaturesSchema,
   updateRestaurantLocationSchema,
   updateRestaurantWorkingHoursSchema,
   type CreateInitialRestaurantFormInput,
@@ -179,6 +180,24 @@ export function buildRestaurantUpdateInput(
           ...(parsed.data.email ? { email: parsed.data.email } : {}),
           socialLinks: parsed.data.socialLinks,
         },
+        ...(parsed.data.guestFeatures !== undefined
+          ? { guestFeatures: parsed.data.guestFeatures }
+          : {}),
+      };
+    }
+
+    case "guestFeatures": {
+      const parsed = updateRestaurantGuestFeaturesSchema.safeParse(
+        payload.data,
+      );
+      if (!parsed.success) {
+        throw new ValidationError(
+          "Lütfen form alanlarını kontrol edin.",
+          z.flattenError(parsed.error).fieldErrors,
+        );
+      }
+      return {
+        guestFeatures: parsed.data,
       };
     }
   }

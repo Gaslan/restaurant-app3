@@ -30,6 +30,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Sparkles,
   Trash2,
   UtensilsCrossed,
 } from "lucide-react";
@@ -512,14 +513,26 @@ export function MenuManager({
           ) : undefined
         }
         actions={
-          <Button
-            type="button"
-            onClick={openCreateDialog}
-            className="shrink-0 gap-1.5"
-          >
-            <Plus className="size-4" />
-            <span>{tr.menu.createButton}</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/dashboard/${restaurantId}/menus/import`}
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "shrink-0 gap-1.5 shadow-none",
+              )}
+            >
+              <Sparkles className="size-4" />
+              <span>{tr.menuImport.navButton}</span>
+            </Link>
+            <Button
+              type="button"
+              onClick={openCreateDialog}
+              className="shrink-0 gap-1.5 shadow-none"
+            >
+              <Plus className="size-4" />
+              <span>{tr.menu.createButton}</span>
+            </Button>
+          </div>
         }
       />
 
@@ -529,14 +542,26 @@ export function MenuManager({
           title={tr.menu.emptyTitle}
           description={tr.menu.emptyDescription}
           action={
-            <Button
-              type="button"
-              onClick={openCreateDialog}
-              className="gap-1.5"
-            >
-              <Plus className="size-4" />
-              <span>{tr.menu.createButton}</span>
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Link
+                href={`/dashboard/${restaurantId}/menus/import`}
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "gap-1.5 shadow-none",
+                )}
+              >
+                <Sparkles className="size-4" />
+                <span>{tr.menuImport.navButton}</span>
+              </Link>
+              <Button
+                type="button"
+                onClick={openCreateDialog}
+                className="gap-1.5 shadow-none"
+              >
+                <Plus className="size-4" />
+                <span>{tr.menu.createButton}</span>
+              </Button>
+            </div>
           }
         />
       ) : (

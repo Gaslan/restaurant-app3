@@ -42,6 +42,14 @@ function resolveSegments(
   }
 
   if (parts[0] === "menus") {
+    if (parts[1] === "import") {
+      return [
+        { label: restaurantName, href: basePath },
+        { label: tr.dashboard.menus, href: `${basePath}/menus` },
+        { label: tr.menuImport.navButton },
+      ];
+    }
+
     if (parts.length >= 2) {
       return [
         { label: restaurantName, href: basePath },
@@ -60,6 +68,13 @@ function resolveSegments(
     return [
       { label: restaurantName, href: basePath },
       { label: tr.dashboard.restaurantInfo },
+    ];
+  }
+
+  if (parts[0] === "pricing") {
+    return [
+      { label: restaurantName, href: basePath },
+      { label: tr.dashboard.bulkPricingTitle },
     ];
   }
 

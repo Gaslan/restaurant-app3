@@ -9,6 +9,7 @@ import {
   updateRestaurantContactsSchema,
   updateRestaurantGeneralAndBrandingSchema,
   updateRestaurantGeneralSchema,
+  updateRestaurantGuestFeaturesSchema,
   updateRestaurantLocationSchema,
   updateRestaurantWorkingHoursSchema,
   type CreateInitialRestaurantFormInput,
@@ -119,6 +120,22 @@ function validateSettingsPayload(
       return {
         success: true,
         data: { section: "contacts", data: parsed.data },
+      };
+    }
+    case "guestFeatures": {
+      const parsed = updateRestaurantGuestFeaturesSchema.safeParse(
+        payload.data,
+      );
+      if (!parsed.success) {
+        return {
+          success: false,
+          error: "Lütfen form alanlarını kontrol edin.",
+          fieldErrors: z.flattenError(parsed.error).fieldErrors,
+        };
+      }
+      return {
+        success: true,
+        data: { section: "guestFeatures", data: parsed.data },
       };
     }
     default:

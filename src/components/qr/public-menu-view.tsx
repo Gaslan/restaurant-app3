@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Info, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, Info, SearchX, UtensilsCrossed } from "lucide-react";
 import type {
   PublicMenuPageData,
   PublicProductDto,
 } from "@/application/services/public-qr.service";
+import { MenuFilterControls } from "@/components/qr/menu-filter-controls";
 import {
   PRODUCT_PLACEHOLDER_IMAGE,
   ProductDetailViewer,
@@ -23,9 +24,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PRODUCT_TAGS, type ProductTagKey } from "@/core/domain";
+import {
+  PRODUCT_TAGS,
+  type AllergenKey,
+  type DietaryNoticeKey,
+  type ProductTagKey,
+} from "@/core/domain";
 import { formatPrice } from "@/lib/formatters/currency";
 import { tr } from "@/lib/i18n/tr";
+import { normalizeTurkishText } from "@/lib/search/turkish-normalize";
 import { cn } from "@/lib/utils";
 
 const PRODUCT_TAG_MAP = new Map<ProductTagKey, string>(
@@ -61,6 +68,11 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
   const [selectedProduct, setSelectedProduct] =
     useState<PublicProductDto | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [excludedAllergens, setExcludedAllergens] = useState<AllergenKey[]>([]);
+  const [requiredDietary, setRequiredDietary] = useState<DietaryNoticeKey[]>(
+    [],
+  );
   const [activeCategoryId, setActiveCategoryId] = useState<string>(
     categories[0]?.id ?? "",
   );
@@ -69,11 +81,105 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
   const scrollResetTimerRef = useRef<number | null>(null);
   const pillRefsMap = useRef<Map<string, HTMLButtonElement>>(new Map());
 
-  const resolvedActiveCategoryId = categories.some(
+  const handleToggleAllergen = useCallback((key: AllergenKey) => {
+    setExcludedAllergens((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
+    );
+  }, []);
+
+  const handleToggleDietary = useCallback((key: DietaryNoticeKey) => {
+    setRequiredDietary((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
+    );
+  }, []);
+
+  const handleClearFilters = useCallback(() => {
+    setExcludedAllergens([]);
+    setRequiredDietary([]);
+  }, []);
+
+  const handleClearAll = useCallback(() => {
+    setSearchQuery("");
+    setExcludedAllergens([]);
+    setRequiredDietary([]);
+  }, []);
+
+  const filteredCategories = useMemo(() => {
+    const normalizedQuery = normalizeTurkishText(searchQuery);
+    const hasQuery = normalizedQuery.length > 0;
+    const hasAllergenFilter = excludedAllergens.length > 0;
+    const hasDietaryFilter = requiredDietary.length > 0;
+
+    if (!hasQuery && !hasAllergenFilter && !hasDietaryFilter) {
+      return categories;
+    }
+
+    const excludedSet = new Set(excludedAllergens);
+
+    return categories
+      .map((category) => {
+        const matchedProducts = category.products.filter((product) => {
+          if (
+            hasAllergenFilter &&
+            product.allergenKeys.some((key) => excludedSet.has(key))
+          ) {
+            return false;
+          }
+
+          if (
+            hasDietaryFilter &&
+            !requiredDietary.every((key) => product.dietaryKeys.includes(key))
+          ) {
+            return false;
+          }
+
+          if (hasQuery) {
+            const matchesName = normalizeTurkishText(product.name).includes(
+              normalizedQuery,
+            );
+            const matchesDescription = normalizeTurkishText(
+              product.description,
+            ).includes(normalizedQuery);
+            const matchesVariation = product.variations.some((variation) =>
+              normalizeTurkishText(variation.label).includes(normalizedQuery),
+            );
+            if (!matchesName && !matchesDescription && !matchesVariation) {
+              return false;
+            }
+          }
+
+          return true;
+        });
+
+        if (matchedProducts.length === 0) {
+          return null;
+        }
+
+        return {
+          ...category,
+          products: matchedProducts,
+        };
+      })
+      .filter(
+        (category): category is NonNullable<typeof category> =>
+          category !== null,
+      );
+  }, [categories, excludedAllergens, requiredDietary, searchQuery]);
+
+  const matchedProductCount = useMemo(
+    () =>
+      filteredCategories.reduce(
+        (sum, category) => sum + category.products.length,
+        0,
+      ),
+    [filteredCategories],
+  );
+
+  const resolvedActiveCategoryId = filteredCategories.some(
     (category) => category.id === activeCategoryId,
   )
     ? activeCategoryId
-    : (categories[0]?.id ?? "");
+    : (filteredCategories[0]?.id ?? "");
 
   const selectedCategoryName = selectedProduct
     ? categories.find((category) => category.id === selectedProduct.categoryId)
@@ -81,9 +187,9 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
     : undefined;
 
   useEffect(() => {
-    if (categories.length === 0) return;
+    if (filteredCategories.length === 0) return;
 
-    const sectionElements = categories
+    const sectionElements = filteredCategories
       .map((category) => document.getElementById(`category-${category.id}`))
       .filter((element): element is HTMLElement => element !== null);
 
@@ -127,7 +233,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
     return () => {
       observer.disconnect();
     };
-  }, [categories]);
+  }, [filteredCategories]);
 
   useEffect(() => {
     return () => {
@@ -286,7 +392,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
         </div>
       </header>
 
-      {categories.length > 0 ? (
+      {filteredCategories.length > 0 ? (
         <nav
           aria-label="Menü kategorileri"
           className="sticky top-14 z-20 border-b backdrop-blur-md"
@@ -296,7 +402,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
           }}
         >
           <div className="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto px-3 py-2.5 no-scrollbar sm:px-5">
-            {categories.map((category) => {
+            {filteredCategories.map((category) => {
               const isSelected = resolvedActiveCategoryId === category.id;
 
               return (
@@ -352,6 +458,20 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
           ) : null}
         </div>
 
+        {categories.length > 0 ? (
+          <MenuFilterControls
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            excludedAllergens={excludedAllergens}
+            onToggleAllergen={handleToggleAllergen}
+            requiredDietary={requiredDietary}
+            onToggleDietary={handleToggleDietary}
+            onClearFilters={handleClearFilters}
+            onClearAll={handleClearAll}
+            matchedProductCount={matchedProductCount}
+          />
+        ) : null}
+
         {categories.length === 0 ? (
           <div
             className="flex flex-col items-center justify-center rounded-2xl border px-6 py-14 text-center"
@@ -379,9 +499,38 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
               <span>{tr.qr.backToWelcome}</span>
             </Link>
           </div>
+        ) : filteredCategories.length === 0 ? (
+          <div
+            className="flex flex-col items-center justify-center rounded-2xl border px-6 py-14 text-center"
+            style={{
+              borderColor: "var(--brand-border)",
+              backgroundColor: "var(--brand-surface)",
+            }}
+          >
+            <div
+              className="mb-3 flex size-12 items-center justify-center rounded-full"
+              style={{ backgroundColor: "var(--brand-surface-subtle)" }}
+            >
+              <SearchX className="size-5 opacity-60" />
+            </div>
+            <p className="max-w-sm text-sm font-medium">
+              {tr.qr.filterEmptyTitle}
+            </p>
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
+              style={{
+                backgroundColor: "var(--brand-primary)",
+                color: "var(--brand-on-primary)",
+              }}
+            >
+              <span>{tr.qr.filterEmptyAction}</span>
+            </button>
+          </div>
         ) : (
           <div className="space-y-10">
-            {categories.map((category) => (
+            {filteredCategories.map((category) => (
               <section
                 key={category.id}
                 id={`category-${category.id}`}

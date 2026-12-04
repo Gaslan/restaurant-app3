@@ -1,3 +1,4 @@
+import type { ProductPricePatch } from "../domain/pricing";
 import type {
   CreateProductInput,
   Product,
@@ -6,10 +7,13 @@ import type {
 
 export interface IProductRepository {
   findById(id: string): Promise<Product | null>;
+  findAllByRestaurant(restaurantId: string): Promise<Product[]>;
+  findAllByMenu(menuId: string): Promise<Product[]>;
   findByCategory(categoryId: string): Promise<Product[]>;
   findByMenu(menuId: string): Promise<Product[]>;
   findActiveByMenu(menuId: string): Promise<Product[]>;
   create(input: CreateProductInput): Promise<Product>;
+  bulkCreate(items: CreateProductInput[]): Promise<Product[]>;
   update(
     id: string,
     ownerId: string,
@@ -20,5 +24,9 @@ export interface IProductRepository {
     ownerId: string,
     sortOrder: string,
   ): Promise<void>;
+  bulkUpdatePrices(
+    ownerId: string,
+    patches: ProductPricePatch[],
+  ): Promise<number>;
   delete(id: string, ownerId: string): Promise<void>;
 }
