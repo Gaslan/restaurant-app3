@@ -77,6 +77,9 @@ export function buildBrandCssVariables(
     "--brand-surface": isDarkBg
       ? "rgba(255, 255, 255, 0.06)"
       : "rgba(255, 255, 255, 0.94)",
+    "--brand-surface-hover": isDarkBg
+      ? "rgba(255, 255, 255, 0.095)"
+      : "rgba(24, 24, 27, 0.03)",
     "--brand-surface-subtle": isDarkBg
       ? "rgba(255, 255, 255, 0.04)"
       : "rgba(24, 24, 27, 0.035)",

@@ -70,6 +70,20 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
   const [activeCategoryId, setActiveCategoryId] = useState<string>(
     categories[0]?.id ?? "",
   );
+  const [pressedProductId, setPressedProductId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (pressedProductId === null) return;
+
+    const handleScroll = () => {
+      setPressedProductId(null);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [pressedProductId]);
 
   const isProgrammaticScrollRef = useRef(false);
   const scrollResetTimerRef = useRef<number | null>(null);
@@ -591,15 +605,31 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                       <button
                         key={product.id}
                         type="button"
+                        onPointerDown={() => setPressedProductId(product.id)}
+                        onPointerUp={() => setPressedProductId(null)}
+                        onPointerCancel={() => setPressedProductId(null)}
+                        onPointerLeave={() => setPressedProductId(null)}
                         onClick={() => {
                           setSelectedProduct(product);
                           trackProductOpen(restaurant.slug, product.id);
                         }}
                         className={cn(
-                          "group flex w-full cursor-pointer items-stretch justify-between gap-3.5 rounded-none border-b border-(--brand-border) bg-transparent px-0 py-4 text-start transition-colors last:border-b-0 focus-visible:ring-2 focus-visible:outline-none md:rounded-2xl md:border md:border-(--brand-border) md:bg-(--brand-surface) md:p-4 md:last:border-b",
+                          "group relative flex w-full cursor-pointer rounded-none border-b border-(--brand-border) bg-transparent px-0 py-4 text-start transition-colors last:border-b-0 focus-visible:ring-2 focus-visible:outline-none md:rounded-2xl md:border-0 md:p-4 md:last:border-b-0",
                           product.isSoldOut ? "opacity-75" : "",
                         )}
                       >
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 hidden rounded-2xl border border-(--brand-border) bg-(--brand-surface) transition-[transform,background-color,border-radius] duration-200 ease-out md:block md:group-hover:scale-[1.02] md:group-hover:rounded-xl md:group-hover:bg-(--brand-surface-hover)"
+                        />
+                        <div
+                          className={cn(
+                            "relative z-10 flex w-full items-stretch justify-between gap-3.5 transition-transform duration-150 ease-out",
+                            pressedProductId === product.id
+                              ? "max-md:scale-[0.98]"
+                              : "",
+                          )}
+                        >
                         <div
                           className={cn(
                             "flex min-w-0 flex-1 flex-col gap-2.5",
@@ -692,13 +722,14 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                               loading="lazy"
                               sizes="112px"
                               className={cn(
-                                "object-cover transition-transform duration-300 group-hover:scale-105",
+                                "object-cover",
                                 product.isSoldOut ? "grayscale-45" : "",
                               )}
                             />
                           ) : (
                             <ImagePlaceholder iconClassName="size-6 sm:size-7" />
                           )}
+                        </div>
                         </div>
                       </button>
                     );
