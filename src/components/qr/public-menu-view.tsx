@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,10 +23,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { AllergenKey, DietaryNoticeKey } from "@/core/domain";
+import type {
+  AllergenKey,
+  CurrencyCode,
+  DietaryNoticeKey,
+  LocaleCode,
+} from "@/core/domain";
 import { trackProductOpen } from "@/lib/analytics/qr-tracker-client";
 import { formatPrice } from "@/lib/formatters/currency";
-import { buildQrHref, getQrDictionary } from "@/lib/i18n/qr-locales";
+import {
+  buildQrHref,
+  getQrDictionary,
+  type QrLocaleDictionary,
+} from "@/lib/i18n/qr-locales";
 import { normalizeTurkishText } from "@/lib/search/turkish-normalize";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +57,242 @@ function getDisplayPriceInfo(product: PublicProductDto): {
   return { amount: minPrice, hasStartingPrefix: true };
 }
 
+const ProductListItem = memo(function ProductListItem({
+  product,
+  currency,
+  activeLocale,
+  dict,
+  onSelect,
+}: {
+  product: PublicProductDto;
+  currency: CurrencyCode;
+  activeLocale: LocaleCode;
+  dict: QrLocaleDictionary;
+  onSelect: (product: PublicProductDto) => void;
+}) {
+  const [isPressed, setIsPressed] = useState(false);
+
+  useEffect(() => {
+    if (!isPressed) return;
+
+    const handleScroll = () => {
+      setIsPressed(false);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [isPressed]);
+
+  const priceInfo = getDisplayPriceInfo(product);
+  const formattedPrice = formatPrice(
+    priceInfo.amount,
+    currency,
+    activeLocale,
+  );
+
+  return (
+    <button
+      type="button"
+      onPointerDown={() => setIsPressed(true)}
+      onPointerUp={() => setIsPressed(false)}
+      onPointerCancel={() => setIsPressed(false)}
+      onPointerLeave={() => setIsPressed(false)}
+      onClick={() => onSelect(product)}
+      className={cn(
+        "group relative flex w-full cursor-pointer select-none [-webkit-touch-callout:none] rounded-none border-b border-(--brand-border) bg-transparent px-0 py-4 text-start transition-colors last:border-b-0 focus-visible:ring-2 focus-visible:outline-none md:rounded-2xl md:border-0 md:p-4 md:last:border-b-0",
+        product.isSoldOut ? "opacity-75" : "",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden rounded-2xl border border-(--brand-border) bg-(--brand-surface) transition-[transform,background-color,border-radius] duration-200 ease-out md:block md:group-hover:scale-[1.02] md:group-hover:rounded-xl md:group-hover:bg-(--brand-surface-hover)"
+      />
+      <div
+        className={cn(
+          "relative z-10 flex w-full items-stretch justify-between gap-3.5 transition-transform duration-150 ease-out",
+          isPressed ? "max-md:scale-[0.98]" : "",
+        )}
+      >
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-col gap-2.5",
+            product.description
+              ? "justify-between"
+              : "justify-start md:justify-between",
+          )}
+        >
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h3 className="text-base font-semibold leading-snug tracking-tight">
+                {product.name}
+              </h3>
+              {product.isSoldOut ? (
+                <Badge
+                  variant="destructive"
+                  className="px-2 py-0.5 text-[11px]"
+                >
+                  {dict.soldOutBadge}
+                </Badge>
+              ) : null}
+            </div>
+
+            {product.description ? (
+              <p
+                className="line-clamp-2 text-xs leading-relaxed sm:text-sm"
+                style={{ color: "var(--brand-muted-fg)" }}
+              >
+                {product.description}
+              </p>
+            ) : null}
+
+            {product.tagKeys.length > 0 ? (
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {product.tagKeys.map((tagKey) => {
+                  const label = dict.tags[tagKey];
+                  if (!label) return null;
+                  return (
+                    <span
+                      key={tagKey}
+                      className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium"
+                      style={{
+                        backgroundColor: "var(--brand-surface-subtle)",
+                        color: "var(--brand-fg)",
+                      }}
+                    >
+                      {label}
+                    </span>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex items-baseline gap-1 pt-0.5">
+            <span
+              className="text-sm font-bold tabular-nums sm:text-base"
+              style={{
+                color: product.isSoldOut
+                  ? "var(--brand-muted-fg)"
+                  : "var(--brand-primary)",
+              }}
+            >
+              {formattedPrice}
+            </span>
+            {priceInfo.hasStartingPrefix ? (
+              <span
+                className="text-xs font-medium"
+                style={{ color: "var(--brand-muted-fg)" }}
+              >
+                {dict.startingFromSuffix}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div
+          className="relative size-24 shrink-0 self-center overflow-hidden rounded-xl border sm:size-28"
+          style={{
+            borderColor: "var(--brand-border)",
+            backgroundColor: "var(--brand-surface-subtle)",
+          }}
+        >
+          {product.imageUrl ? (
+            <Image
+              src={product.imageUrl}
+              alt={product.name}
+              fill
+              loading="lazy"
+              sizes="112px"
+              draggable={false}
+              className={cn(
+                "pointer-events-none object-cover",
+                product.isSoldOut ? "grayscale-45" : "",
+              )}
+            />
+          ) : (
+            <ImagePlaceholder iconClassName="size-6 sm:size-7" />
+          )}
+        </div>
+      </div>
+    </button>
+  );
+});
+
+const MenuCategoryList = memo(function MenuCategoryList({
+  categories,
+  currency,
+  activeLocale,
+  dict,
+  onSelectProduct,
+}: {
+  categories: PublicMenuPageData["categories"];
+  currency: CurrencyCode;
+  activeLocale: LocaleCode;
+  dict: QrLocaleDictionary;
+  onSelectProduct: (product: PublicProductDto) => void;
+}) {
+  return (
+    <div className="space-y-10">
+      {categories.map((category) => (
+        <section
+          key={category.id}
+          id={`category-${category.id}`}
+          className="scroll-mt-32 md:space-y-4"
+          style={{
+            contentVisibility: "auto",
+            containIntrinsicSize: "auto 420px",
+          }}
+        >
+          <div
+            className="flex items-center gap-3.5 border-b pb-3"
+            style={{ borderColor: "var(--brand-border)" }}
+          >
+            {category.imageUrl ? (
+              <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:size-14">
+                <Image
+                  src={category.imageUrl}
+                  alt={category.name}
+                  fill
+                  sizes="56px"
+                  className="object-cover"
+                />
+              </div>
+            ) : null}
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="text-lg font-bold tracking-tight sm:text-xl">
+                {category.name}
+              </h2>
+              {category.description ? (
+                <p
+                  className="text-xs leading-relaxed sm:text-sm"
+                  style={{ color: "var(--brand-muted-fg)" }}
+                >
+                  {category.description}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 md:gap-4">
+            {category.products.map((product) => (
+              <ProductListItem
+                key={product.id}
+                product={product}
+                currency={currency}
+                activeLocale={activeLocale}
+                dict={dict}
+                onSelect={onSelectProduct}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+});
+
 interface PublicMenuViewProps {
   data: PublicMenuPageData;
 }
@@ -56,7 +301,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
   const router = useRouter();
   const { restaurant, menus, activeMenu, categories } = data;
   const { activeLocale, dir, enabledLocales } = restaurant;
-  const dict = getQrDictionary(activeLocale);
+  const dict = useMemo(() => getQrDictionary(activeLocale), [activeLocale]);
   const welcomeHref = buildQrHref(`/qr/${restaurant.slug}`, activeLocale);
 
   const [selectedProduct, setSelectedProduct] =
@@ -70,20 +315,18 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
   const [activeCategoryId, setActiveCategoryId] = useState<string>(
     categories[0]?.id ?? "",
   );
-  const [pressedProductId, setPressedProductId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (pressedProductId === null) return;
+  const handleSelectProduct = useCallback(
+    (product: PublicProductDto) => {
+      setSelectedProduct(product);
+      trackProductOpen(restaurant.slug, product.id);
+    },
+    [restaurant.slug],
+  );
 
-    const handleScroll = () => {
-      setPressedProductId(null);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, [pressedProductId]);
+  const handleCloseProduct = useCallback(() => {
+    setSelectedProduct(null);
+  }, []);
 
   const isProgrammaticScrollRef = useRef(false);
   const scrollResetTimerRef = useRef<number | null>(null);
@@ -555,189 +798,13 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
             </button>
           </div>
         ) : (
-          <div className="space-y-10">
-            {filteredCategories.map((category) => (
-              <section
-                key={category.id}
-                id={`category-${category.id}`}
-                className="scroll-mt-32 md:space-y-4"
-              >
-                <div
-                  className="flex items-center gap-3.5 border-b pb-3"
-                  style={{ borderColor: "var(--brand-border)" }}
-                >
-                  {category.imageUrl ? (
-                    <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:size-14">
-                      <Image
-                        src={category.imageUrl}
-                        alt={category.name}
-                        fill
-                        sizes="56px"
-                        className="object-cover"
-                      />
-                    </div>
-                  ) : null}
-                  <div className="min-w-0 space-y-0.5">
-                    <h2 className="text-lg font-bold tracking-tight sm:text-xl">
-                      {category.name}
-                    </h2>
-                    {category.description ? (
-                      <p
-                        className="text-xs leading-relaxed sm:text-sm"
-                        style={{ color: "var(--brand-muted-fg)" }}
-                      >
-                        {category.description}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 md:gap-4">
-                  {category.products.map((product) => {
-                    const priceInfo = getDisplayPriceInfo(product);
-                    const formattedPrice = formatPrice(
-                      priceInfo.amount,
-                      restaurant.currency,
-                      activeLocale,
-                    );
-
-                    return (
-                      <button
-                        key={product.id}
-                        type="button"
-                        onPointerDown={() => setPressedProductId(product.id)}
-                        onPointerUp={() => setPressedProductId(null)}
-                        onPointerCancel={() => setPressedProductId(null)}
-                        onPointerLeave={() => setPressedProductId(null)}
-                        onClick={() => {
-                          setSelectedProduct(product);
-                          trackProductOpen(restaurant.slug, product.id);
-                        }}
-                        className={cn(
-                          "group relative flex w-full cursor-pointer rounded-none border-b border-(--brand-border) bg-transparent px-0 py-4 text-start transition-colors last:border-b-0 focus-visible:ring-2 focus-visible:outline-none md:rounded-2xl md:border-0 md:p-4 md:last:border-b-0",
-                          product.isSoldOut ? "opacity-75" : "",
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 hidden rounded-2xl border border-(--brand-border) bg-(--brand-surface) transition-[transform,background-color,border-radius] duration-200 ease-out md:block md:group-hover:scale-[1.02] md:group-hover:rounded-xl md:group-hover:bg-(--brand-surface-hover)"
-                        />
-                        <div
-                          className={cn(
-                            "relative z-10 flex w-full items-stretch justify-between gap-3.5 transition-transform duration-150 ease-out",
-                            pressedProductId === product.id
-                              ? "max-md:scale-[0.98]"
-                              : "",
-                          )}
-                        >
-                        <div
-                          className={cn(
-                            "flex min-w-0 flex-1 flex-col gap-2.5",
-                            product.description
-                              ? "justify-between"
-                              : "justify-start md:justify-between",
-                          )}
-                        >
-                          <div className="space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <h3 className="text-base font-semibold leading-snug tracking-tight">
-                                {product.name}
-                              </h3>
-                              {product.isSoldOut ? (
-                                <Badge
-                                  variant="destructive"
-                                  className="px-2 py-0.5 text-[11px]"
-                                >
-                                  {dict.soldOutBadge}
-                                </Badge>
-                              ) : null}
-                            </div>
-
-                            {product.description ? (
-                              <p
-                                className="line-clamp-2 text-xs leading-relaxed sm:text-sm"
-                                style={{ color: "var(--brand-muted-fg)" }}
-                              >
-                                {product.description}
-                              </p>
-                            ) : null}
-
-                            {product.tagKeys.length > 0 ? (
-                              <div className="flex flex-wrap gap-1 pt-0.5">
-                                {product.tagKeys.map((tagKey) => {
-                                  const label = dict.tags[tagKey];
-                                  if (!label) return null;
-                                  return (
-                                    <span
-                                      key={tagKey}
-                                      className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium"
-                                      style={{
-                                        backgroundColor:
-                                          "var(--brand-surface-subtle)",
-                                        color: "var(--brand-fg)",
-                                      }}
-                                    >
-                                      {label}
-                                    </span>
-                                  );
-                                })}
-                              </div>
-                            ) : null}
-                          </div>
-
-                          <div className="flex items-baseline gap-1 pt-0.5">
-                            <span
-                              className="text-sm font-bold tabular-nums sm:text-base"
-                              style={{
-                                color: product.isSoldOut
-                                  ? "var(--brand-muted-fg)"
-                                  : "var(--brand-primary)",
-                              }}
-                            >
-                              {formattedPrice}
-                            </span>
-                            {priceInfo.hasStartingPrefix ? (
-                              <span
-                                className="text-xs font-medium"
-                                style={{ color: "var(--brand-muted-fg)" }}
-                              >
-                                {dict.startingFromSuffix}
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <div
-                          className="relative size-24 shrink-0 self-center overflow-hidden rounded-xl border sm:size-28"
-                          style={{
-                            borderColor: "var(--brand-border)",
-                            backgroundColor: "var(--brand-surface-subtle)",
-                          }}
-                        >
-                          {product.imageUrl ? (
-                            <Image
-                              src={product.imageUrl}
-                              alt={product.name}
-                              fill
-                              loading="lazy"
-                              sizes="112px"
-                              className={cn(
-                                "object-cover",
-                                product.isSoldOut ? "grayscale-45" : "",
-                              )}
-                            />
-                          ) : (
-                            <ImagePlaceholder iconClassName="size-6 sm:size-7" />
-                          )}
-                        </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
-          </div>
+          <MenuCategoryList
+            categories={filteredCategories}
+            currency={restaurant.currency}
+            activeLocale={activeLocale}
+            dict={dict}
+            onSelectProduct={handleSelectProduct}
+          />
         )}
       </main>
 
@@ -757,7 +824,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
         branding={restaurant.branding}
         locale={activeLocale}
         dir={dir}
-        onClose={() => setSelectedProduct(null)}
+        onClose={handleCloseProduct}
       />
 
       <RestaurantInfoSheet

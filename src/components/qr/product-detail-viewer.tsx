@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   AlertCircle,
@@ -406,6 +407,104 @@ export function ProductDetailViewer({
     branding ?? DEFAULT_RESTAURANT_BRANDING,
   );
 
+  const [prevPropProduct, setPrevPropProduct] =
+    useState<PublicProductDto | null>(null);
+  const [exitingProduct, setExitingProduct] = useState<PublicProductDto | null>(
+    null,
+  );
+  const [mobileVisible, setMobileVisible] = useState(false);
+
+  const hasPushedHistoryRef = useRef(false);
+  const closingFromPopstateRef = useRef(false);
+
+  if (product !== prevPropProduct) {
+    setPrevPropProduct(product);
+    if (product !== null) {
+      setExitingProduct(null);
+      setMobileVisible(false);
+    } else if (prevPropProduct !== null && !isDesktop) {
+      setExitingProduct(prevPropProduct);
+      setMobileVisible(false);
+    }
+  }
+
+  const mobileRenderedProduct = !isDesktop ? (product ?? exitingProduct) : null;
+
+  const handleMobileClose = useCallback(() => {
+    if (hasPushedHistoryRef.current) {
+      window.history.back();
+      return;
+    }
+    onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    if (isDesktop || product === null) {
+      return;
+    }
+
+    const rafId = window.requestAnimationFrame(() => {
+      setMobileVisible(true);
+    });
+
+    if (!hasPushedHistoryRef.current) {
+      window.history.pushState({ qrProductDetail: product.id }, "");
+      hasPushedHistoryRef.current = true;
+    }
+
+    const handlePopState = () => {
+      if (!hasPushedHistoryRef.current) return;
+      hasPushedHistoryRef.current = false;
+      closingFromPopstateRef.current = true;
+      onClose();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        handleMobileClose();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isDesktop, product, onClose, handleMobileClose]);
+
+  useEffect(() => {
+    if (product !== null) return;
+
+    if (hasPushedHistoryRef.current && !closingFromPopstateRef.current) {
+      hasPushedHistoryRef.current = false;
+      window.history.back();
+    }
+    closingFromPopstateRef.current = false;
+  }, [product]);
+
+  useEffect(() => {
+    if (!isDesktop && product === null && exitingProduct !== null) {
+      const timerId = window.setTimeout(() => {
+        setExitingProduct(null);
+      }, 160);
+      return () => {
+        window.clearTimeout(timerId);
+      };
+    }
+
+    if (isDesktop && exitingProduct !== null) {
+      const timerId = window.setTimeout(() => {
+        setExitingProduct(null);
+      }, 0);
+      return () => {
+        window.clearTimeout(timerId);
+      };
+    }
+  }, [isDesktop, product, exitingProduct]);
+
   if (isDesktop) {
     return (
       <Dialog
@@ -474,74 +573,75 @@ export function ProductDetailViewer({
     );
   }
 
-  return (
-    <Dialog
-      open={product !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <DialogContent
-        dir={dir}
-        showCloseButton={false}
-        showOverlay={false}
-        style={brandStyle}
-        className="fixed inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-(--brand-bg) p-0 text-(--brand-fg) ring-0 shadow-none duration-200 sm:max-w-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-open:zoom-in-100 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4 data-closed:zoom-out-100"
-      >
-        <DialogTitle className="sr-only">
-          {product?.name ?? dict.productDetailTitle}
-        </DialogTitle>
-        <DialogDescription className="sr-only">
-          {product?.description || dict.productDetailTitle}
-        </DialogDescription>
+  if (!mobileRenderedProduct) {
+    return null;
+  }
 
-        {product ? (
-          <div className="flex-1 overflow-y-auto overscroll-contain">
-            <div className="px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-              <div
-                className="relative aspect-[1/0.92] max-h-[46dvh] w-full overflow-hidden rounded-[28px]"
-                style={{ backgroundColor: "var(--brand-surface-subtle)" }}
-              >
-                {product.imageUrl ? (
-                  <Image
-                    src={product.imageUrl}
-                    alt={product.name}
-                    fill
-                    priority
-                    sizes="100vw"
-                    className={cn(
-                      "object-cover",
-                      product.isSoldOut ? "opacity-65 grayscale-30" : "",
-                    )}
-                  />
-                ) : (
-                  <ImagePlaceholder iconClassName="size-14" />
-                )}
-                <div className="absolute inset-x-0 top-0 z-10 flex items-center p-3.5">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label={dict.backLabel}
-                    className="flex size-11 items-center justify-center rounded-full border border-border bg-card/90 text-foreground backdrop-blur-md transition-transform active:scale-95 focus-visible:ring-2 focus-visible:outline-none"
-                  >
-                    <ArrowLeft className="size-5 rtl:rotate-180" />
-                  </button>
-                </div>
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={mobileRenderedProduct.name}
+      dir={dir}
+      style={{
+        ...brandStyle,
+        contain: "layout paint style",
+      }}
+      className={cn(
+        "fixed inset-0 z-50 flex h-dvh w-screen flex-col overflow-hidden bg-(--brand-bg) text-(--brand-fg) will-change-[transform,opacity] transition-[transform,opacity] duration-150 ease-out",
+        mobileVisible
+          ? "translate-y-0 opacity-100"
+          : "pointer-events-none translate-y-4 opacity-0",
+      )}
+    >
+      <div className="flex-1 overflow-y-auto overscroll-y-contain">
+        <div className="min-h-[calc(100%+1px)]">
+          <div className="px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <div
+              className="relative aspect-[1/0.92] max-h-[46dvh] w-full overflow-hidden rounded-[28px]"
+              style={{ backgroundColor: "var(--brand-surface-subtle)" }}
+            >
+              {mobileRenderedProduct.imageUrl ? (
+                <Image
+                  src={mobileRenderedProduct.imageUrl}
+                  alt={mobileRenderedProduct.name}
+                  fill
+                  priority
+                  sizes="100vw"
+                  className={cn(
+                    "object-cover",
+                    mobileRenderedProduct.isSoldOut
+                      ? "opacity-65 grayscale-30"
+                      : "",
+                  )}
+                />
+              ) : (
+                <ImagePlaceholder iconClassName="size-14" />
+              )}
+              <div className="absolute inset-x-0 top-0 z-10 flex items-center p-3.5">
+                <button
+                  type="button"
+                  onClick={handleMobileClose}
+                  aria-label={dict.backLabel}
+                  className="flex size-11 items-center justify-center rounded-full border border-border bg-card/95 text-foreground transition-transform active:scale-95 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <ArrowLeft className="size-5 rtl:rotate-180" />
+                </button>
               </div>
             </div>
-
-            <div className="px-5 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
-              <ProductDetailBody
-                product={product}
-                currency={currency}
-                locale={locale}
-                dict={dict}
-                isMobileLayout
-              />
-            </div>
           </div>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+
+          <div className="px-5 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
+            <ProductDetailBody
+              product={mobileRenderedProduct}
+              currency={currency}
+              locale={locale}
+              dict={dict}
+              isMobileLayout
+            />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
