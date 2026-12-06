@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { PublicProductDto } from "@/application/services/public-qr.service";
+import { ImagePlaceholder } from "@/components/qr/image-placeholder";
 import { buildBrandCssVariables } from "@/components/qr/qr-brand-provider";
 import { useMediaQuery } from "@/components/qr/use-media-query";
 import { Badge } from "@/components/ui/badge";
@@ -49,8 +50,6 @@ import {
 } from "@/lib/formatters/currency";
 import { getQrDictionary, type QrLocaleDictionary } from "@/lib/i18n/qr-locales";
 import { cn } from "@/lib/utils";
-
-export const PRODUCT_PLACEHOLDER_IMAGE = "/images/product-placeholder.svg";
 
 const TAG_ICON_MAP: Record<ProductTagKey, LucideIcon> = {
   best_seller: Flame,
@@ -132,14 +131,12 @@ function getDisplayPriceInfo(product: PublicProductDto): {
 
 function ProductDetailBody({
   product,
-  categoryName,
   currency,
   locale,
   dict,
   isMobileLayout,
 }: {
   product: PublicProductDto;
-  categoryName?: string;
   currency: CurrencyCode;
   locale: LocaleCode;
   dict: QrLocaleDictionary;
@@ -177,15 +174,7 @@ function ProductDetailBody({
       ) : null}
 
       <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 space-y-1">
-          {categoryName ? (
-            <p
-              className="text-sm font-medium leading-snug"
-              style={{ color: "var(--brand-muted-fg)" }}
-            >
-              {categoryName}
-            </p>
-          ) : null}
+        <div className="min-w-0 flex-1">
           <h3 className="text-[22px] font-bold leading-tight tracking-tight text-(--brand-fg)">
             {product.name}
           </h3>
@@ -396,7 +385,6 @@ function ProductDetailBody({
 
 interface ProductDetailViewerProps {
   product: PublicProductDto | null;
-  categoryName?: string;
   currency: CurrencyCode;
   branding?: RestaurantBranding;
   locale: LocaleCode;
@@ -406,7 +394,6 @@ interface ProductDetailViewerProps {
 
 export function ProductDetailViewer({
   product,
-  categoryName,
   currency,
   branding,
   locale,
@@ -418,8 +405,6 @@ export function ProductDetailViewer({
   const brandStyle = buildBrandCssVariables(
     branding ?? DEFAULT_RESTAURANT_BRANDING,
   );
-  const productImageSrc = product?.imageUrl || PRODUCT_PLACEHOLDER_IMAGE;
-  const isPlaceholderImage = !product?.imageUrl;
 
   if (isDesktop) {
     return (
@@ -449,17 +434,20 @@ export function ProductDetailViewer({
           {product ? (
             <div>
               <div className="relative aspect-16/10 w-full overflow-hidden bg-(--brand-surface-subtle)">
-                <Image
-                  src={productImageSrc}
-                  alt={product.name}
-                  fill
-                  sizes="512px"
-                  unoptimized={isPlaceholderImage}
-                  className={cn(
-                    "object-cover",
-                    product.isSoldOut ? "opacity-65 grayscale-30" : "",
-                  )}
-                />
+                {product.imageUrl ? (
+                  <Image
+                    src={product.imageUrl}
+                    alt={product.name}
+                    fill
+                    sizes="512px"
+                    className={cn(
+                      "object-cover",
+                      product.isSoldOut ? "opacity-65 grayscale-30" : "",
+                    )}
+                  />
+                ) : (
+                  <ImagePlaceholder iconClassName="size-12" />
+                )}
                 <button
                   type="button"
                   onClick={onClose}
@@ -473,7 +461,6 @@ export function ProductDetailViewer({
               <div className="p-6">
                 <ProductDetailBody
                   product={product}
-                  categoryName={categoryName}
                   currency={currency}
                   locale={locale}
                   dict={dict}
@@ -515,18 +502,21 @@ export function ProductDetailViewer({
                 className="relative aspect-[1/0.92] max-h-[46dvh] w-full overflow-hidden rounded-[28px]"
                 style={{ backgroundColor: "var(--brand-surface-subtle)" }}
               >
-                <Image
-                  src={productImageSrc}
-                  alt={product.name}
-                  fill
-                  priority
-                  sizes="100vw"
-                  unoptimized={isPlaceholderImage}
-                  className={cn(
-                    "object-cover",
-                    product.isSoldOut ? "opacity-65 grayscale-30" : "",
-                  )}
-                />
+                {product.imageUrl ? (
+                  <Image
+                    src={product.imageUrl}
+                    alt={product.name}
+                    fill
+                    priority
+                    sizes="100vw"
+                    className={cn(
+                      "object-cover",
+                      product.isSoldOut ? "opacity-65 grayscale-30" : "",
+                    )}
+                  />
+                ) : (
+                  <ImagePlaceholder iconClassName="size-14" />
+                )}
                 <div className="absolute inset-x-0 top-0 z-10 flex items-center p-3.5">
                   <button
                     type="button"
@@ -543,7 +533,6 @@ export function ProductDetailViewer({
             <div className="px-5 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
               <ProductDetailBody
                 product={product}
-                categoryName={categoryName}
                 currency={currency}
                 locale={locale}
                 dict={dict}

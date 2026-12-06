@@ -9,11 +9,9 @@ import type {
   PublicMenuPageData,
   PublicProductDto,
 } from "@/application/services/public-qr.service";
+import { ImagePlaceholder } from "@/components/qr/image-placeholder";
 import { MenuFilterControls } from "@/components/qr/menu-filter-controls";
-import {
-  PRODUCT_PLACEHOLDER_IMAGE,
-  ProductDetailViewer,
-} from "@/components/qr/product-detail-viewer";
+import { ProductDetailViewer } from "@/components/qr/product-detail-viewer";
 import { getRestaurantInitials } from "@/components/qr/qr-brand-provider";
 import { QrLanguageSwitcher } from "@/components/qr/qr-language-switcher";
 import { RestaurantInfoSheet } from "@/components/qr/restaurant-info-sheet";
@@ -186,11 +184,6 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
   )
     ? activeCategoryId
     : (filteredCategories[0]?.id ?? "");
-
-  const selectedCategoryName = selectedProduct
-    ? categories.find((category) => category.id === selectedProduct.categoryId)
-        ?.name
-    : undefined;
 
   useEffect(() => {
     if (filteredCategories.length === 0) return;
@@ -553,7 +546,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
               <section
                 key={category.id}
                 id={`category-${category.id}`}
-                className="scroll-mt-32 space-y-4"
+                className="scroll-mt-32 md:space-y-4"
               >
                 <div
                   className="flex items-center gap-3.5 border-b pb-3"
@@ -585,7 +578,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 md:gap-4">
                   {category.products.map((product) => {
                     const priceInfo = getDisplayPriceInfo(product);
                     const formattedPrice = formatPrice(
@@ -593,9 +586,6 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                       restaurant.currency,
                       activeLocale,
                     );
-                    const productImageSrc =
-                      product.imageUrl || PRODUCT_PLACEHOLDER_IMAGE;
-                    const isPlaceholderImage = !product.imageUrl;
 
                     return (
                       <button
@@ -606,15 +596,18 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                           trackProductOpen(restaurant.slug, product.id);
                         }}
                         className={cn(
-                          "group flex w-full items-stretch justify-between gap-3.5 rounded-2xl border p-3.5 text-start transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-4",
+                          "group flex w-full cursor-pointer items-stretch justify-between gap-3.5 rounded-none border-b border-(--brand-border) bg-transparent px-0 py-4 text-start transition-colors last:border-b-0 focus-visible:ring-2 focus-visible:outline-none md:rounded-2xl md:border md:border-(--brand-border) md:bg-(--brand-surface) md:p-4 md:last:border-b",
                           product.isSoldOut ? "opacity-75" : "",
                         )}
-                        style={{
-                          borderColor: "var(--brand-border)",
-                          backgroundColor: "var(--brand-surface)",
-                        }}
                       >
-                        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
+                        <div
+                          className={cn(
+                            "flex min-w-0 flex-1 flex-col gap-2.5",
+                            product.description
+                              ? "justify-between"
+                              : "justify-start md:justify-between",
+                          )}
+                        >
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <h3 className="text-base font-semibold leading-snug tracking-tight">
@@ -691,18 +684,21 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                             backgroundColor: "var(--brand-surface-subtle)",
                           }}
                         >
-                          <Image
-                            src={productImageSrc}
-                            alt={product.name}
-                            fill
-                            loading="lazy"
-                            sizes="112px"
-                            unoptimized={isPlaceholderImage}
-                            className={cn(
-                              "object-cover transition-transform duration-300 group-hover:scale-105",
-                              product.isSoldOut ? "grayscale-45" : "",
-                            )}
-                          />
+                          {product.imageUrl ? (
+                            <Image
+                              src={product.imageUrl}
+                              alt={product.name}
+                              fill
+                              loading="lazy"
+                              sizes="112px"
+                              className={cn(
+                                "object-cover transition-transform duration-300 group-hover:scale-105",
+                                product.isSoldOut ? "grayscale-45" : "",
+                              )}
+                            />
+                          ) : (
+                            <ImagePlaceholder iconClassName="size-6 sm:size-7" />
+                          )}
                         </div>
                       </button>
                     );
@@ -726,7 +722,6 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
 
       <ProductDetailViewer
         product={selectedProduct}
-        categoryName={selectedCategoryName}
         currency={restaurant.currency}
         branding={restaurant.branding}
         locale={activeLocale}
