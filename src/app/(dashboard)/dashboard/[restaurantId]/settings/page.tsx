@@ -41,8 +41,8 @@ function SettingsPageSkeleton() {
       </div>
       <Skeleton className="h-10 w-full max-w-xl rounded-lg" />
       <div className="grid gap-6 lg:grid-cols-12">
-        <Skeleton className="h-[460px] rounded-xl lg:col-span-7" />
-        <Skeleton className="h-[380px] rounded-xl lg:col-span-5" />
+        <Skeleton className="h-115 rounded-xl lg:col-span-7" />
+        <Skeleton className="h-95 rounded-xl lg:col-span-5" />
       </div>
     </div>
   );

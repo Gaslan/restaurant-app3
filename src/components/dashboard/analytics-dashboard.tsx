@@ -244,7 +244,7 @@ function HourlyDistributionChart({
       </div>
 
       <div className="flex h-44 flex-col justify-end">
-        <div className="grid h-36 grid-cols-[repeat(24,minmax(0,1fr))] items-end gap-0.5 sm:gap-1">
+        <div className="grid h-36 grid-cols-24 items-end gap-0.5 sm:gap-1">
           {distribution.map((point) => {
             const heightPercent = getBarHeightPercent(point.views, maxViews);
 
@@ -285,7 +285,7 @@ function HourlyDistributionChart({
           })}
         </div>
 
-        <div className="mt-2 grid grid-cols-[repeat(24,minmax(0,1fr))] gap-0.5 border-t border-border pt-2 sm:gap-1">
+        <div className="mt-2 grid grid-cols-24 gap-0.5 border-t border-border pt-2 sm:gap-1">
           {distribution.map((point, index) => (
             <div
               key={point.hour}
