@@ -36,6 +36,7 @@ import type {
   DailyWorkingHoursInput,
   UpdateRestaurantWorkingHoursInput,
 } from "@/application/validators/restaurant.schema";
+import { ColorPickerField } from "@/components/dashboard/color-picker-field";
 import { DeleteRestaurantDangerZone } from "@/components/dashboard/delete-restaurant-danger-zone";
 import { ImageUploadField } from "@/components/dashboard/image-upload-field";
 import {
@@ -79,6 +80,45 @@ import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+const PRIMARY_COLOR_SWATCHES = [
+  "#18181b",
+  "#291c14",
+  "#14332a",
+  "#1e293b",
+  "#7f1d1d",
+  "#312e81",
+  "#3f3f46",
+  "#0f172a",
+  "#422006",
+  "#1e3a5f",
+] as const;
+
+const ACCENT_COLOR_SWATCHES = [
+  "#d97706",
+  "#b45309",
+  "#e11d48",
+  "#65a30d",
+  "#059669",
+  "#2563eb",
+  "#7c3aed",
+  "#ea580c",
+  "#ca8a04",
+  "#0891b2",
+] as const;
+
+const BACKGROUND_COLOR_SWATCHES = [
+  "#ffffff",
+  "#faf7f2",
+  "#f7faf8",
+  "#f8fafc",
+  "#fefce8",
+  "#fdf2f8",
+  "#f4f4f5",
+  "#18181b",
+  "#1c1917",
+  "#0f172a",
+] as const;
 
 const BRAND_COLOR_PRESETS = [
   {
@@ -171,54 +211,6 @@ function mapDomainWorkingHoursToForm(
       closeTime: restaurant.workingHours.sunday.closeTime,
     },
   };
-}
-
-interface ColorPickerFieldProps {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-  disabled?: boolean;
-}
-
-function ColorPickerField({
-  id,
-  label,
-  value,
-  onChange,
-  error,
-  disabled,
-}: ColorPickerFieldProps) {
-  const safePickerValue = HEX_COLOR_PATTERN.test(value) ? value : "#18181b";
-
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          aria-label={label}
-          value={safePickerValue}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value.toLowerCase())}
-          className="h-(--control-height) w-11 shrink-0 cursor-pointer rounded-lg border border-input bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50"
-        />
-        <Input
-          id={id}
-          type="text"
-          value={value}
-          disabled={disabled}
-          maxLength={7}
-          placeholder="#18181b"
-          aria-invalid={Boolean(error)}
-          onChange={(event) => onChange(event.target.value.toLowerCase())}
-          className="font-mono text-sm"
-        />
-      </div>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-    </div>
-  );
 }
 
 interface TabProps {
@@ -850,6 +842,7 @@ function AppearanceTab({ restaurant, onSaved }: TabProps) {
                   id="brand-primary-color"
                   label={tr.settings.branding.primaryColorLabel}
                   value={primaryColor}
+                  swatches={PRIMARY_COLOR_SWATCHES}
                   disabled={isSaving}
                   error={fieldErrors.primaryColor?.[0]}
                   onChange={(next) => {
@@ -861,6 +854,7 @@ function AppearanceTab({ restaurant, onSaved }: TabProps) {
                   id="brand-accent-color"
                   label={tr.settings.branding.accentColorLabel}
                   value={accentColor}
+                  swatches={ACCENT_COLOR_SWATCHES}
                   disabled={isSaving}
                   error={fieldErrors.accentColor?.[0]}
                   onChange={(next) => {
@@ -872,6 +866,7 @@ function AppearanceTab({ restaurant, onSaved }: TabProps) {
                   id="brand-background-color"
                   label={tr.settings.branding.backgroundColorLabel}
                   value={backgroundColor}
+                  swatches={BACKGROUND_COLOR_SWATCHES}
                   disabled={isSaving}
                   error={fieldErrors.backgroundColor?.[0]}
                   onChange={(next) => {

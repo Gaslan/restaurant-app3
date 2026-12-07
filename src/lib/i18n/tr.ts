@@ -4,6 +4,7 @@ export const tr = {
     save: "Kaydet",
     saving: "Kaydediliyor...",
     cancel: "İptal",
+    ok: "Tamam",
     delete: "Sil",
     deleting: "Siliniyor...",
     edit: "Düzenle",
