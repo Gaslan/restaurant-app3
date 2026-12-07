@@ -234,6 +234,7 @@ function DashboardShellInner({
                       <SidebarMenuButton
                         isActive={isActive}
                         tooltip={item.label}
+                        className="h-11 md:h-10"
                         render={<Link href={item.href} onClick={handleNavClick} />}
                       >
                         <Icon className="size-4" />
@@ -254,6 +255,7 @@ function DashboardShellInner({
                   <SidebarMenuButton
                     isActive={isSubscriptionActive}
                     tooltip={tr.dashboard.subscription}
+                    className="h-11 md:h-10"
                     render={
                       <Link
                         href={accountSubscriptionHref}
@@ -269,6 +271,7 @@ function DashboardShellInner({
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     tooltip="Canlı QR Menüyü Gör"
+                    className="h-11 md:h-10"
                     render={
                       <Link
                         href={publicQrPath}
@@ -376,7 +379,7 @@ function DashboardShellInner({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-w-0 md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
+      <SidebarInset className="min-h-0 min-w-0 overflow-hidden md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
         <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger className="-ml-1" />
@@ -407,9 +410,9 @@ function DashboardShellInner({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
-        </main>
+        </div>
       </SidebarInset>
     </>
   );
@@ -418,7 +421,7 @@ function DashboardShellInner({
 export function DashboardShell(props: DashboardShellProps) {
   return (
     <TooltipProvider>
-      <SidebarProvider>
+      <SidebarProvider className="h-svh overflow-hidden">
         <DashboardShellInner {...props} />
       </SidebarProvider>
     </TooltipProvider>

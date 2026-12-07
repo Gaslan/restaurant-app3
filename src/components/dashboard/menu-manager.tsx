@@ -25,7 +25,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { generateKeyBetween } from "fractional-indexing";
 import {
   ArrowRight,
-  FolderKanban,
   GripVertical,
   Loader2,
   Pencil,
@@ -160,7 +159,7 @@ function SortableMenuRow({
         !menu.isActive ? "bg-muted/30" : null,
       )}
     >
-      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <button
           type="button"
           {...attributes}
@@ -168,7 +167,7 @@ function SortableMenuRow({
           disabled={isReordering}
           aria-label={`${menu.name} — ${tr.menu.dragHandleLabel}`}
           className={cn(
-            "mt-0.5 flex size-8 shrink-0 touch-none items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:mt-0",
+            "flex size-8 shrink-0 touch-none items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             isDragging ? "cursor-grabbing text-primary" : "cursor-grab",
             isReordering ? "pointer-events-none opacity-50" : null,
           )}
@@ -176,20 +175,15 @@ function SortableMenuRow({
           <GripVertical className="size-4" />
         </button>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
-              className={cn(
-                "truncate text-base font-semibold tracking-tight",
-                menu.isActive ? "text-foreground" : "text-muted-foreground",
-              )}
-            >
-              {menu.name}
-            </h2>
-            <Badge variant={menu.isActive ? "default" : "secondary"}>
-              {menu.isActive ? tr.menu.statusActive : tr.menu.statusInactive}
-            </Badge>
-          </div>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <h2
+            className={cn(
+              "truncate text-base leading-snug font-semibold tracking-tight",
+              menu.isActive ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {menu.name}
+          </h2>
           {menu.description ? (
             <p className="line-clamp-2 text-sm text-muted-foreground">
               {menu.description}
@@ -200,6 +194,9 @@ function SortableMenuRow({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 sm:shrink-0 sm:justify-end sm:border-t-0 sm:pt-0">
         <div className="flex items-center gap-2 pr-1">
+          <Badge variant={menu.isActive ? "default" : "secondary"}>
+            {menu.isActive ? tr.menu.statusActive : tr.menu.statusInactive}
+          </Badge>
           <Switch
             checked={menu.isActive}
             disabled={isToggling || isReordering}
@@ -208,9 +205,6 @@ function SortableMenuRow({
               onToggleActive(menu, checked)
             }
           />
-          <span className="text-xs font-medium text-muted-foreground sm:hidden">
-            {menu.isActive ? tr.menu.statusActive : tr.menu.statusInactive}
-          </span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -218,10 +212,9 @@ function SortableMenuRow({
             href={`/dashboard/${restaurantId}/menus/${menu.id}`}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "gap-1.5",
+              "gap-1.5 shadow-none",
             )}
           >
-            <FolderKanban className="size-3.5" />
             <span>{tr.menu.manageCategories}</span>
             <ArrowRight className="size-3.5 text-muted-foreground" />
           </Link>

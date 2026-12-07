@@ -185,7 +185,7 @@ export const tr = {
     descriptionPlaceholder: "Örn. Her gün 09:00 - 13:00 arası servis edilir.",
     activeLabel: "QR Menüde Göster",
     activeHint: "Pasif menüler ve içindeki kategoriler QR menüde gizlenir.",
-    manageCategories: "Kategoriler & Ürünler",
+    manageCategories: "Görüntüle",
     reorderHint: "Sıralamayı değiştirmek için tutamacı sürükleyin.",
     dragHandleLabel: "Menüyü sürükleyerek sırala",
     deleteTitle: "Menüyü Sil",

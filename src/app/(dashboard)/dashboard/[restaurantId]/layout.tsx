@@ -68,31 +68,31 @@ async function DashboardLayoutGuard({
 
 function DashboardLayoutSkeleton() {
   return (
-    <div className="flex min-h-svh w-full bg-sidebar">
+    <div className="flex h-svh w-full overflow-hidden bg-sidebar">
       <aside className="hidden w-64 shrink-0 flex-col justify-between p-4 md:flex">
         <div>
           <Skeleton className="h-12 w-full rounded-md" />
           <div className="mt-6 space-y-2">
             <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-8 w-full rounded-md" />
-            <Skeleton className="h-8 w-full rounded-md" />
-            <Skeleton className="h-8 w-full rounded-md" />
-            <Skeleton className="h-8 w-full rounded-md" />
+            <Skeleton className="h-10 w-full rounded-md" />
+            <Skeleton className="h-10 w-full rounded-md" />
+            <Skeleton className="h-10 w-full rounded-md" />
+            <Skeleton className="h-10 w-full rounded-md" />
           </div>
           <div className="mt-6 space-y-2">
             <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-8 w-full rounded-md" />
-            <Skeleton className="h-8 w-full rounded-md" />
+            <Skeleton className="h-10 w-full rounded-md" />
+            <Skeleton className="h-10 w-full rounded-md" />
           </div>
         </div>
         <Skeleton className="h-12 w-full rounded-md" />
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col bg-background md:m-2 md:ml-0 md:rounded-xl md:border md:border-border">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:m-2 md:ml-0 md:rounded-xl md:border md:border-border">
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4 sm:px-6">
           <Skeleton className="h-5 w-48" />
           <Skeleton className="h-8 w-28 rounded-md" />
         </div>
-        <div className="flex-1 p-4 sm:p-6 lg:p-8">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto w-full max-w-6xl space-y-6">
             <Skeleton className="h-12 w-64" />
             <Skeleton className="h-48 w-full rounded-xl" />
