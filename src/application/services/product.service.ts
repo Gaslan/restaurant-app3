@@ -1,11 +1,12 @@
 import { generateKeyBetween } from "fractional-indexing";
 import { z } from "zod";
-import type {
-  Category,
-  Menu,
-  PriceVariation,
-  Product,
-  Restaurant,
+import {
+  roundToTwoDecimals,
+  type Category,
+  type Menu,
+  type PriceVariation,
+  type Product,
+  type Restaurant,
 } from "@/core/domain";
 import {
   ForbiddenError,
@@ -25,6 +26,7 @@ import {
   reorderProductSchema,
   toggleProductActiveSchema,
   toggleProductSoldOutSchema,
+  updateProductPriceSchema,
   updateProductSchema,
   type CreateProductFormInput,
   type MoveProductInput,
@@ -472,6 +474,47 @@ export class ProductService {
 
     const updated = await this.productRepository.update(productId, userId, {
       isSoldOut: parsed.data.isSoldOut,
+    });
+
+    return {
+      product: updated,
+      restaurantSlug: restaurant.slug,
+    };
+  }
+
+  async updateProductPrice(
+    restaurantId: string,
+    menuId: string,
+    categoryId: string,
+    productId: string,
+    userId: string,
+    price: number,
+  ): Promise<{ product: Product; restaurantSlug: string }> {
+    const parsed = updateProductPriceSchema.safeParse({ price });
+    if (!parsed.success) {
+      throw new ValidationError(
+        "Lütfen geçerli bir fiyat girin.",
+        z.flattenError(parsed.error).fieldErrors,
+      );
+    }
+
+    const { restaurant, product: existing } =
+      await this.assertOwnedProductContext(
+        restaurantId,
+        menuId,
+        categoryId,
+        productId,
+        userId,
+      );
+
+    if (existing.variations.length > 0) {
+      throw new ValidationError(
+        "Fiyat varyasyonu bulunan ürünlerin fiyatları ürün düzenleme ekranından güncellenmelidir.",
+      );
+    }
+
+    const updated = await this.productRepository.update(productId, userId, {
+      price: roundToTwoDecimals(parsed.data.price),
     });
 
     return {

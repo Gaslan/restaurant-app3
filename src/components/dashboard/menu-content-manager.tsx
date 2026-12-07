@@ -46,6 +46,7 @@ import {
   moveProductAction,
   toggleProductActiveAction,
   toggleProductSoldOutAction,
+  updateProductPriceAction,
 } from "@/actions/product.actions";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { ImageUploadField } from "@/components/dashboard/image-upload-field";
@@ -261,6 +262,9 @@ export function MenuContentManager({
     string | null
   >(null);
   const [togglingProductSoldOutId, setTogglingProductSoldOutId] = useState<
+    string | null
+  >(null);
+  const [updatingProductPriceId, setUpdatingProductPriceId] = useState<
     string | null
   >(null);
 
@@ -789,6 +793,42 @@ export function MenuContentManager({
       toast.error(tr.product.toggleError);
     } finally {
       setTogglingProductSoldOutId(null);
+    }
+  }
+
+  async function handleUpdateProductPrice(
+    product: Product,
+    nextPrice: number,
+  ): Promise<boolean> {
+    setUpdatingProductPriceId(product.id);
+
+    try {
+      const result = await updateProductPriceAction(
+        restaurantId,
+        menu.id,
+        product.categoryId,
+        product.id,
+        nextPrice,
+      );
+
+      if (!result.success) {
+        toast.error(result.error);
+        return false;
+      }
+
+      setProductsByCategory((prev) => ({
+        ...prev,
+        [result.data.categoryId]: (prev[result.data.categoryId] ?? []).map(
+          (item) => (item.id === result.data.id ? result.data : item),
+        ),
+      }));
+      toast.success(tr.product.priceUpdatedSuccess);
+      return true;
+    } catch {
+      toast.error(tr.product.priceUpdateError);
+      return false;
+    } finally {
+      setUpdatingProductPriceId(null);
     }
   }
 
@@ -1423,6 +1463,7 @@ export function MenuContentManager({
                       isTogglingCategory={togglingCategoryId === category.id}
                       togglingProductActiveId={togglingProductActiveId}
                       togglingProductSoldOutId={togglingProductSoldOutId}
+                      updatingProductPriceId={updatingProductPriceId}
                       isProductDragActive={activeDrag?.type === "product"}
                       isDropHighlighted={
                         activeDrag?.type === "product" &&
@@ -1435,6 +1476,7 @@ export function MenuContentManager({
                       onAddProduct={openCreateProductDialog}
                       onToggleProductActive={handleToggleProductActive}
                       onToggleProductSoldOut={handleToggleProductSoldOut}
+                      onUpdateProductPrice={handleUpdateProductPrice}
                       onEditProduct={openEditProductDialog}
                       onDeleteProduct={setDeleteProductTarget}
                     />

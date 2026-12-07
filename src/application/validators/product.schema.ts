@@ -120,6 +120,14 @@ export const toggleProductSoldOutSchema = z.object({
   isSoldOut: z.boolean(),
 });
 
+export const updateProductPriceSchema = z.object({
+  price: z
+    .number({ error: "Geçerli bir fiyat girin." })
+    .finite("Geçerli bir fiyat girin.")
+    .min(0, "Fiyat 0 veya daha büyük olmalıdır.")
+    .max(10_000_000, "Fiyat çok yüksek."),
+});
+
 export const reorderProductSchema = reorderSchema;
 
 export const moveProductSchema = z

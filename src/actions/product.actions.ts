@@ -8,6 +8,7 @@ import {
   reorderProductSchema,
   toggleProductActiveSchema,
   toggleProductSoldOutSchema,
+  updateProductPriceSchema,
   updateProductSchema,
   type CreateProductFormInput,
   type MoveProductInput,
@@ -294,6 +295,68 @@ export async function toggleProductSoldOutAction(
     return handleActionError(
       error,
       "Ürün stok durumu güncellenirken bir hata oluştu.",
+    );
+  }
+}
+
+export async function updateProductPriceAction(
+  restaurantId: string,
+  menuId: string,
+  categoryId: string,
+  productId: string,
+  price: number,
+): Promise<ActionResult<Product>> {
+  const session = await requireSession();
+
+  const parsedIds = z
+    .object({
+      restaurantId: entityIdSchema,
+      menuId: entityIdSchema,
+      categoryId: entityIdSchema,
+      productId: entityIdSchema,
+    })
+    .safeParse({ restaurantId, menuId, categoryId, productId });
+  if (!parsedIds.success) {
+    return {
+      success: false,
+      error: "Geçersiz restoran, menü, kategori veya ürün kimliği.",
+    };
+  }
+
+  const parsed = updateProductPriceSchema.safeParse({ price });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Lütfen geçerli bir fiyat girin.",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    const { product, restaurantSlug } =
+      await container.productService.updateProductPrice(
+        parsedIds.data.restaurantId,
+        parsedIds.data.menuId,
+        parsedIds.data.categoryId,
+        parsedIds.data.productId,
+        session.user.id,
+        parsed.data.price,
+      );
+
+    revalidateProductPaths(
+      parsedIds.data.restaurantId,
+      parsedIds.data.menuId,
+      restaurantSlug,
+    );
+
+    return {
+      success: true,
+      data: product,
+    };
+  } catch (error) {
+    return handleActionError(
+      error,
+      "Ürün fiyatı güncellenirken bir hata oluştu.",
     );
   }
 }

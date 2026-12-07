@@ -14,7 +14,10 @@ export interface PriceNumberInputProps {
   isModified?: boolean;
   step?: number;
   max?: number;
-  size?: "default" | "sm";
+  size?: "default" | "sm" | "md" | "lg";
+  autoFocus?: boolean;
+  onEnter?: () => void;
+  onEscape?: () => void;
   ariaLabel: string;
 }
 
@@ -57,6 +60,9 @@ export function PriceNumberInput({
   step = 1,
   max = DEFAULT_MAX_PRICE,
   size = "default",
+  autoFocus = false,
+  onEnter,
+  onEscape,
   ariaLabel,
 }: PriceNumberInputProps) {
   const [isFocused, setIsFocused] = useState(false);
@@ -107,16 +113,41 @@ export function PriceNumberInput({
       applyStep(-step * (event.shiftKey ? 5 : 1));
     } else if (event.key === "Enter") {
       event.preventDefault();
-      event.currentTarget.blur();
+      const parsed = parseLocalizedDecimal(draft);
+      if (parsed !== null) {
+        clampAndCommit(parsed);
+      }
+      setIsFocused(false);
+      if (onEnter) {
+        onEnter();
+      } else {
+        event.currentTarget.blur();
+      }
     } else if (event.key === "Escape") {
       event.preventDefault();
       setDraft(formatEditableNumber(value));
       setIsFocused(false);
-      event.currentTarget.blur();
+      if (onEscape) {
+        onEscape();
+      } else {
+        event.currentTarget.blur();
+      }
     }
   }
 
-  const isSmall = size === "sm";
+  const containerHeightClass =
+    size === "sm"
+      ? "h-7"
+      : size === "md"
+        ? "h-9"
+        : size === "lg"
+          ? "h-10"
+          : "h-8";
+  const stepperWidthClass =
+    size === "sm" ? "w-6" : size === "lg" ? "w-9" : "w-7";
+  const iconSizeClass = size === "lg" ? "size-3.5" : "size-3";
+  const symbolSizeClass = size === "sm" ? "text-[11px]" : "text-xs";
+  const inputTextSizeClass = size === "sm" ? "text-xs" : "text-sm";
   const displayValue = isFocused ? draft : formatPriceAmount(value);
 
   return (
@@ -125,7 +156,7 @@ export function PriceNumberInput({
         "inline-flex w-full items-stretch overflow-hidden rounded-md border bg-background shadow-none transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30",
         isModified ? "border-primary/60" : "border-input",
         disabled && "opacity-50",
-        isSmall ? "h-7" : "h-8",
+        containerHeightClass,
       )}
     >
       <button
@@ -136,10 +167,10 @@ export function PriceNumberInput({
         aria-label={`${ariaLabel} azalt`}
         className={cn(
           "flex shrink-0 items-center justify-center border-r border-border bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-40",
-          isSmall ? "w-6" : "w-7",
+          stepperWidthClass,
         )}
       >
-        <Minus className="size-3" />
+        <Minus className={iconSizeClass} />
       </button>
 
       <div className="relative flex min-w-0 flex-1 items-center">
@@ -147,7 +178,7 @@ export function PriceNumberInput({
           aria-hidden="true"
           className={cn(
             "pointer-events-none pl-1.5 text-muted-foreground select-none tabular-nums",
-            isSmall ? "text-[11px]" : "text-xs",
+            symbolSizeClass,
           )}
         >
           {currencySymbol}
@@ -155,6 +186,7 @@ export function PriceNumberInput({
         <input
           type="text"
           inputMode="decimal"
+          autoFocus={autoFocus}
           aria-label={ariaLabel}
           disabled={disabled}
           value={displayValue}
@@ -174,7 +206,7 @@ export function PriceNumberInput({
           }}
           className={cn(
             "h-full w-full min-w-0 bg-transparent pr-1.5 pl-1 text-right font-semibold text-foreground outline-none tabular-nums",
-            isSmall ? "text-xs" : "text-sm",
+            inputTextSizeClass,
           )}
         />
       </div>
@@ -187,10 +219,10 @@ export function PriceNumberInput({
         aria-label={`${ariaLabel} artır`}
         className={cn(
           "flex shrink-0 items-center justify-center border-l border-border bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-40",
-          isSmall ? "w-6" : "w-7",
+          stepperWidthClass,
         )}
       >
-        <Plus className="size-3" />
+        <Plus className={iconSizeClass} />
       </button>
     </div>
   );

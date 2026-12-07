@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { useDroppable } from "@dnd-kit/core";
 import {
@@ -9,18 +10,22 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   Eye,
   EyeOff,
   GripVertical,
   ImageIcon,
+  Loader2,
   MoreHorizontal,
   Pencil,
   Plus,
   Trash2,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
+import { PriceNumberInput } from "@/components/dashboard/price-number-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,8 +36,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
-import type { Category, CurrencyCode, Product } from "@/core/domain";
-import { formatPrice } from "@/lib/formatters/currency";
+import {
+  roundToTwoDecimals,
+  type Category,
+  type CurrencyCode,
+  type Product,
+} from "@/core/domain";
+import { formatPrice, getCurrencySymbol } from "@/lib/formatters/currency";
 import { tr } from "@/lib/i18n/tr";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +64,7 @@ export type DragItemData =
   | { type: "product"; productId: string; categoryId: string };
 
 const PRODUCT_TABLE_GRID =
-  "lg:grid lg:grid-cols-[minmax(0,1fr)_124px_228px_84px] lg:items-center lg:gap-3";
+  "lg:grid lg:grid-cols-[minmax(0,1fr)_216px_228px_84px] lg:items-center lg:gap-3";
 
 function getLowestVariationPrice(product: Product): number {
   if (product.variations.length === 0) {
@@ -69,11 +79,121 @@ function getLowestVariationPrice(product: Product): number {
   return minPrice;
 }
 
+interface InlinePriceEditorProps {
+  productName: string;
+  currency: CurrencyCode;
+  currentPrice: number;
+  draftPrice: number;
+  isDirty: boolean;
+  isSaving: boolean;
+  variant?: "desktop" | "mobile";
+  onDraftChange: (nextPrice: number) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}
+
+function InlinePriceEditor({
+  productName,
+  currency,
+  currentPrice,
+  draftPrice,
+  isDirty,
+  isSaving,
+  variant = "desktop",
+  onDraftChange,
+  onSave,
+  onCancel,
+}: InlinePriceEditorProps) {
+  const isMobileVariant = variant === "mobile";
+
+  const checkButtonClassName = cn(
+    "shrink-0 shadow-none transition-colors",
+    isMobileVariant ? "size-10" : "size-9",
+    isDirty || isSaving
+      ? "border-emerald-600/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+      : "border-border bg-muted/40 text-muted-foreground",
+  );
+
+  const controls = (
+    <div
+      className={cn(
+        "flex w-full items-center",
+        isMobileVariant ? "gap-1.5" : "gap-1",
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <PriceNumberInput
+          size={isMobileVariant ? "lg" : "md"}
+          autoFocus
+          value={draftPrice}
+          currencySymbol={getCurrencySymbol(currency)}
+          onChange={onDraftChange}
+          disabled={isSaving}
+          isModified={isDirty}
+          ariaLabel={`${productName} fiyatı`}
+          onEnter={onSave}
+          onEscape={onCancel}
+        />
+      </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        disabled={!isDirty || isSaving}
+        aria-label={`${productName} fiyatını kaydet`}
+        onClick={onSave}
+        className={checkButtonClassName}
+      >
+        {isSaving ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Check className="size-4" />
+        )}
+      </Button>
+
+      <Button
+        type="button"
+        variant={isMobileVariant ? "outline" : "ghost"}
+        size="icon-sm"
+        disabled={isSaving}
+        aria-label={`${productName} fiyat düzenlemesini iptal et`}
+        onClick={onCancel}
+        className={cn(
+          "shrink-0 text-muted-foreground shadow-none hover:bg-muted hover:text-foreground",
+          isMobileVariant
+            ? "size-10 border-border bg-background"
+            : "size-9",
+        )}
+      >
+        <X className="size-4" />
+      </Button>
+    </div>
+  );
+
+  if (!isMobileVariant) {
+    return controls;
+  }
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/30 p-2.5">
+      <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <span className="font-medium">{tr.product.quickPriceEditHint}</span>
+        <span className="tabular-nums">
+          {formatPrice(currentPrice, currency)}
+        </span>
+      </div>
+      {controls}
+    </div>
+  );
+}
+
 interface ProductRowContentProps {
   product: Product;
   currency: CurrencyCode;
   isTogglingActive?: boolean;
   isTogglingSoldOut?: boolean;
+  isUpdatingPrice?: boolean;
   isReordering?: boolean;
   isDragDisabled?: boolean;
   isDragging?: boolean;
@@ -81,6 +201,7 @@ interface ProductRowContentProps {
   dragHandleProps?: Record<string, unknown>;
   onToggleActive?: (product: Product, nextActive: boolean) => void;
   onToggleSoldOut?: (product: Product, nextSoldOut: boolean) => void;
+  onUpdatePrice?: (product: Product, nextPrice: number) => Promise<boolean>;
   onEdit?: (product: Product) => void;
   onDelete?: (product: Product) => void;
 }
@@ -90,6 +211,7 @@ function ProductRowContent({
   currency,
   isTogglingActive = false,
   isTogglingSoldOut = false,
+  isUpdatingPrice = false,
   isReordering = false,
   isDragDisabled = false,
   isDragging = false,
@@ -97,15 +219,55 @@ function ProductRowContent({
   dragHandleProps,
   onToggleActive,
   onToggleSoldOut,
+  onUpdatePrice,
   onEdit,
   onDelete,
 }: ProductRowContentProps) {
+  const [isEditingPrice, setIsEditingPrice] = useState(false);
+  const [draftPrice, setDraftPrice] = useState(product.price);
+
   const hasVariations = product.variations.length > 0;
   const displayPrice = hasVariations
     ? getLowestVariationPrice(product)
     : product.price;
   const formattedPrice = formatPrice(displayPrice, currency);
   const trimmedDescription = product.description.trim();
+  const isDirty =
+    roundToTwoDecimals(draftPrice) !== roundToTwoDecimals(product.price);
+  const effectiveDragDisabled = isDragDisabled || isEditingPrice;
+
+  function handleOpenPriceEdit() {
+    if (isOverlay || isReordering || isUpdatingPrice) return;
+    if (hasVariations) {
+      onEdit?.(product);
+      return;
+    }
+    setDraftPrice(product.price);
+    setIsEditingPrice(true);
+  }
+
+  function handleCancelPriceEdit() {
+    if (isUpdatingPrice) return;
+    setDraftPrice(product.price);
+    setIsEditingPrice(false);
+  }
+
+  async function handleSavePriceEdit() {
+    if (isUpdatingPrice) return;
+    const normalizedPrice = roundToTwoDecimals(draftPrice);
+    if (normalizedPrice === roundToTwoDecimals(product.price)) {
+      setIsEditingPrice(false);
+      return;
+    }
+    if (!onUpdatePrice) {
+      setIsEditingPrice(false);
+      return;
+    }
+    const saved = await onUpdatePrice(product, normalizedPrice);
+    if (saved) {
+      setIsEditingPrice(false);
+    }
+  }
 
   return (
     <div
@@ -124,14 +286,14 @@ function ProductRowContent({
       <div className="flex min-w-0 items-center gap-2.5">
         <button
           type="button"
-          {...(isDragDisabled ? {} : dragHandleProps)}
-          disabled={isDragDisabled}
+          {...(effectiveDragDisabled ? {} : dragHandleProps)}
+          disabled={effectiveDragDisabled}
           aria-label={`${product.name} — ${tr.product.dragHandleLabel}`}
           className={cn(
             "flex size-6 shrink-0 touch-none items-center justify-center rounded text-muted-foreground/30 transition-colors hover:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             isOverlay
               ? "cursor-grabbing text-primary"
-              : isDragDisabled
+              : effectiveDragDisabled
                 ? "pointer-events-none opacity-20"
                 : "cursor-grab",
           )}
@@ -181,21 +343,90 @@ function ProductRowContent({
           ) : null}
         </div>
 
-        <span className="shrink-0 text-sm font-medium text-foreground tabular-nums lg:hidden">
-          {formattedPrice}
-        </span>
+        {!isEditingPrice ? (
+          <button
+            type="button"
+            disabled={isOverlay || isReordering}
+            onClick={handleOpenPriceEdit}
+            title={
+              hasVariations
+                ? tr.product.variationPriceEditHint
+                : tr.product.quickPriceEditHint
+            }
+            aria-label={`${product.name} — ${
+              hasVariations
+                ? tr.product.variationPriceEditHint
+                : tr.product.quickPriceEditHint
+            }`}
+            className="group/price inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-dashed border-border/90 bg-muted/20 px-2.5 py-1 text-sm font-medium text-foreground tabular-nums transition-colors hover:border-foreground/40 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 lg:hidden"
+          >
+            <span>{formattedPrice}</span>
+            <Pencil className="size-3 text-muted-foreground transition-colors group-hover/price:text-foreground" />
+          </button>
+        ) : null}
       </div>
 
+      {/* Mobile Inline Price Editor */}
+      {isEditingPrice && !hasVariations ? (
+        <div className="lg:hidden">
+          <InlinePriceEditor
+            variant="mobile"
+            productName={product.name}
+            currency={currency}
+            currentPrice={product.price}
+            draftPrice={draftPrice}
+            isDirty={isDirty}
+            isSaving={isUpdatingPrice}
+            onDraftChange={setDraftPrice}
+            onSave={() => void handleSavePriceEdit()}
+            onCancel={handleCancelPriceEdit}
+          />
+        </div>
+      ) : null}
+
       {/* Column 2: Price (Desktop) */}
-      <div className="hidden min-w-0 items-baseline gap-1 lg:flex">
-        <span className="truncate text-sm font-medium text-foreground tabular-nums">
-          {formattedPrice}
-        </span>
-        {hasVariations ? (
-          <span className="shrink-0 text-[11px] text-muted-foreground">
-            başlayan
-          </span>
-        ) : null}
+      <div className="hidden min-w-0 items-center gap-1.5 lg:flex">
+        {isEditingPrice && !hasVariations ? (
+          <InlinePriceEditor
+            variant="desktop"
+            productName={product.name}
+            currency={currency}
+            currentPrice={product.price}
+            draftPrice={draftPrice}
+            isDirty={isDirty}
+            isSaving={isUpdatingPrice}
+            onDraftChange={setDraftPrice}
+            onSave={() => void handleSavePriceEdit()}
+            onCancel={handleCancelPriceEdit}
+          />
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={isOverlay || isReordering}
+              onClick={handleOpenPriceEdit}
+              title={
+                hasVariations
+                  ? tr.product.variationPriceEditHint
+                  : tr.product.quickPriceEditHint
+              }
+              aria-label={`${product.name} — ${
+                hasVariations
+                  ? tr.product.variationPriceEditHint
+                  : tr.product.quickPriceEditHint
+              }`}
+              className="group/price inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-border/90 bg-muted/20 px-2 py-0.5 text-sm font-medium text-foreground tabular-nums transition-colors hover:border-foreground/40 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+            >
+              <span className="truncate">{formattedPrice}</span>
+              <Pencil className="size-3 shrink-0 text-muted-foreground transition-colors group-hover/price:text-foreground" />
+            </button>
+            {hasVariations ? (
+              <span className="shrink-0 text-[11px] text-muted-foreground">
+                başlayan
+              </span>
+            ) : null}
+          </>
+        )}
       </div>
 
       {/* Mobile Line 2 Wrapper for Status + Actions */}
@@ -273,10 +504,12 @@ export interface SortableProductItemProps {
   currency: CurrencyCode;
   isTogglingActive: boolean;
   isTogglingSoldOut: boolean;
+  isUpdatingPrice: boolean;
   isReordering: boolean;
   isDragDisabled: boolean;
   onToggleActive: (product: Product, nextActive: boolean) => void;
   onToggleSoldOut: (product: Product, nextSoldOut: boolean) => void;
+  onUpdatePrice: (product: Product, nextPrice: number) => Promise<boolean>;
   onEdit: (product: Product) => void;
   onDelete: (product: Product) => void;
 }
@@ -286,10 +519,12 @@ export function SortableProductItem({
   currency,
   isTogglingActive,
   isTogglingSoldOut,
+  isUpdatingPrice,
   isReordering,
   isDragDisabled,
   onToggleActive,
   onToggleSoldOut,
+  onUpdatePrice,
   onEdit,
   onDelete,
 }: SortableProductItemProps) {
@@ -324,12 +559,14 @@ export function SortableProductItem({
         currency={currency}
         isTogglingActive={isTogglingActive}
         isTogglingSoldOut={isTogglingSoldOut}
+        isUpdatingPrice={isUpdatingPrice}
         isReordering={isReordering}
         isDragDisabled={isDragDisabled}
         isDragging={isDragging}
         dragHandleProps={{ ...attributes, ...listeners }}
         onToggleActive={onToggleActive}
         onToggleSoldOut={onToggleSoldOut}
+        onUpdatePrice={onUpdatePrice}
         onEdit={onEdit}
         onDelete={onDelete}
       />
@@ -440,6 +677,7 @@ export interface SortableCategorySectionProps {
   isTogglingCategory: boolean;
   togglingProductActiveId: string | null;
   togglingProductSoldOutId: string | null;
+  updatingProductPriceId: string | null;
   isProductDragActive: boolean;
   isDropHighlighted: boolean;
   onToggleCollapse: (categoryId: string) => void;
@@ -449,6 +687,7 @@ export interface SortableCategorySectionProps {
   onAddProduct: (category: Category) => void;
   onToggleProductActive: (product: Product, nextActive: boolean) => void;
   onToggleProductSoldOut: (product: Product, nextSoldOut: boolean) => void;
+  onUpdateProductPrice: (product: Product, nextPrice: number) => Promise<boolean>;
   onEditProduct: (product: Product) => void;
   onDeleteProduct: (product: Product) => void;
 }
@@ -463,6 +702,7 @@ export function SortableCategorySection({
   isTogglingCategory,
   togglingProductActiveId,
   togglingProductSoldOutId,
+  updatingProductPriceId,
   isProductDragActive,
   isDropHighlighted,
   onToggleCollapse,
@@ -472,6 +712,7 @@ export function SortableCategorySection({
   onAddProduct,
   onToggleProductActive,
   onToggleProductSoldOut,
+  onUpdateProductPrice,
   onEditProduct,
   onDeleteProduct,
 }: SortableCategorySectionProps) {
@@ -666,10 +907,12 @@ export function SortableCategorySection({
                     isTogglingSoldOut={
                       togglingProductSoldOutId === product.id
                     }
+                    isUpdatingPrice={updatingProductPriceId === product.id}
                     isReordering={isReordering}
                     isDragDisabled={isDragDisabled}
                     onToggleActive={onToggleProductActive}
                     onToggleSoldOut={onToggleProductSoldOut}
+                    onUpdatePrice={onUpdateProductPrice}
                     onEdit={onEditProduct}
                     onDelete={onDeleteProduct}
                   />
