@@ -55,7 +55,7 @@ function AnalyticsPageSkeleton() {
           <Skeleton className="h-7 w-36" />
           <Skeleton className="h-4 w-96 max-w-full" />
         </div>
-        <Skeleton className="h-9 w-48 rounded-md" />
+        <Skeleton className="h-10 w-48 rounded-md" />
       </div>
 
       <div className="overflow-hidden rounded-lg border border-border bg-card">

@@ -197,7 +197,7 @@ function ColorPickerField({
           value={safePickerValue}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value.toLowerCase())}
-          className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-input bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-(--control-height) w-11 shrink-0 cursor-pointer rounded-lg border border-input bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50"
         />
         <Input
           id={id}
@@ -208,7 +208,7 @@ function ColorPickerField({
           placeholder="#18181b"
           aria-invalid={Boolean(error)}
           onChange={(event) => onChange(event.target.value.toLowerCase())}
-          className="h-9 font-mono text-sm"
+          className="font-mono text-sm"
         />
       </div>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
@@ -501,7 +501,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
                       }
                     }}
                   >
-                    <SelectTrigger id="settings-currency" className="h-9 w-full">
+                    <SelectTrigger id="settings-currency" className="w-full">
                       <SelectValue>
                         {selectedCurrency?.label ?? currency}
                       </SelectValue>
@@ -1083,7 +1083,7 @@ function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
                       onChange={(event) =>
                         updateDay(day, { openTime: event.target.value })
                       }
-                      className="h-9 w-31 font-mono text-sm tabular-nums"
+                      className="w-31 font-mono text-sm tabular-nums"
                     />
                   </div>
 
@@ -1104,7 +1104,7 @@ function WorkingHoursTab({ restaurant, onSaved }: TabProps) {
                       onChange={(event) =>
                         updateDay(day, { closeTime: event.target.value })
                       }
-                      className="h-9 w-31 font-mono text-sm tabular-nums"
+                      className="w-31 font-mono text-sm tabular-nums"
                     />
                   </div>
                 </div>
@@ -1617,19 +1617,19 @@ export function RestaurantSettingsTabs({
       >
         <div className="max-w-full overflow-x-auto pb-1">
           <TabsList className="h-auto w-max min-w-full justify-start gap-1 p-1 sm:w-fit sm:min-w-0">
-            <TabsTrigger value="general" className="gap-2 px-3 py-2">
+            <TabsTrigger value="general" className="h-(--control-height) gap-2 px-3.5">
               <Store className="size-4" />
               <span>{tr.settings.tabs.generalAndBranding}</span>
             </TabsTrigger>
-            <TabsTrigger value="location" className="gap-2 px-3 py-2">
+            <TabsTrigger value="location" className="h-(--control-height) gap-2 px-3.5">
               <MapPin className="size-4" />
               <span>{tr.settings.tabs.location}</span>
             </TabsTrigger>
-            <TabsTrigger value="workingHours" className="gap-2 px-3 py-2">
+            <TabsTrigger value="workingHours" className="h-(--control-height) gap-2 px-3.5">
               <Clock className="size-4" />
               <span>{tr.settings.tabs.workingHours}</span>
             </TabsTrigger>
-            <TabsTrigger value="contacts" className="gap-2 px-3 py-2">
+            <TabsTrigger value="contacts" className="h-(--control-height) gap-2 px-3.5">
               <Share2 className="size-4" />
               <span>{tr.settings.tabs.contacts}</span>
             </TabsTrigger>

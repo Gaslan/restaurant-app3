@@ -11,7 +11,7 @@ export default function DashboardRestaurantLoading() {
           </div>
           <Skeleton className="h-4 w-96 max-w-full" />
         </div>
-        <Skeleton className="h-9 w-36 rounded-lg" />
+        <Skeleton className="h-10 w-36 rounded-lg" />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

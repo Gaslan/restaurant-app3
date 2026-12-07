@@ -520,7 +520,7 @@ export function BulkPricingManager({ scopeOptions }: BulkPricingManagerProps) {
                     disabled={isPreviewing || isApplying}
                     onClick={() => handleScopeTypeChange(option.value)}
                     className={cn(
-                      "rounded-sm px-2.5 py-1.5 text-xs font-medium transition-colors",
+                      "inline-flex h-(--control-height) items-center justify-center rounded-sm px-2.5 text-xs font-medium transition-colors",
                       isSelected
                         ? "border border-border bg-background text-foreground shadow-none"
                         : "border border-transparent text-muted-foreground hover:text-foreground",
@@ -646,7 +646,7 @@ export function BulkPricingManager({ scopeOptions }: BulkPricingManagerProps) {
                     setFieldErrors((prev) => ({ ...prev, amount: [] }));
                   }}
                   className={cn(
-                    "rounded-sm px-2 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex h-(--control-height) items-center justify-center rounded-sm px-2 text-xs font-medium transition-colors",
                     mode === "percentage"
                       ? "border border-border bg-background text-foreground shadow-none"
                       : "border border-transparent text-muted-foreground hover:text-foreground",
@@ -662,7 +662,7 @@ export function BulkPricingManager({ scopeOptions }: BulkPricingManagerProps) {
                     setFieldErrors((prev) => ({ ...prev, amount: [] }));
                   }}
                   className={cn(
-                    "rounded-sm px-2 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex h-(--control-height) items-center justify-center rounded-sm px-2 text-xs font-medium transition-colors",
                     mode === "fixed"
                       ? "border border-border bg-background text-foreground shadow-none"
                       : "border border-transparent text-muted-foreground hover:text-foreground",
@@ -681,7 +681,7 @@ export function BulkPricingManager({ scopeOptions }: BulkPricingManagerProps) {
                     setFieldErrors((prev) => ({ ...prev, amount: [] }));
                   }}
                   className={cn(
-                    "rounded-sm px-2 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex h-(--control-height) items-center justify-center rounded-sm px-2 text-xs font-medium transition-colors",
                     direction === "increase"
                       ? "border border-border bg-background text-foreground shadow-none"
                       : "border border-transparent text-muted-foreground hover:text-foreground",
@@ -697,7 +697,7 @@ export function BulkPricingManager({ scopeOptions }: BulkPricingManagerProps) {
                     setFieldErrors((prev) => ({ ...prev, amount: [] }));
                   }}
                   className={cn(
-                    "rounded-sm px-2 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex h-(--control-height) items-center justify-center rounded-sm px-2 text-xs font-medium transition-colors",
                     direction === "decrease"
                       ? "border border-border bg-background text-foreground shadow-none"
                       : "border border-transparent text-muted-foreground hover:text-foreground",
@@ -1088,7 +1088,7 @@ function PreviewItemRow({
 
   return (
     <div className="px-4 py-3">
-      <div className="flex flex-col gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_5.75rem_1rem_8.5rem_6.25rem] sm:items-center sm:gap-x-2">
+      <div className="flex flex-col gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_5.75rem_1rem_8.5rem_7.25rem] sm:items-center sm:gap-x-2">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="truncate text-sm font-medium text-foreground">
@@ -1116,7 +1116,7 @@ function PreviewItemRow({
           </p>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_0.875rem_7.75rem_5.25rem] items-center gap-x-1.5 sm:contents">
+        <div className="grid grid-cols-[minmax(0,1fr)_0.75rem_7.75rem_auto] items-center gap-x-1.5 sm:contents">
           <span className="text-right text-sm text-muted-foreground line-through tabular-nums whitespace-nowrap">
             {formatPrice(item.oldPrice, currency)}
           </span>
@@ -1149,9 +1149,9 @@ function PreviewItemRow({
                 onClick={onResetOverride}
                 title={tr.pricing.resetRowOverride}
                 aria-label={`${item.productName} - ${tr.pricing.resetRowOverride}`}
-                className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm border border-border bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex h-(--control-height) w-8 shrink-0 items-center justify-center rounded-sm border border-border bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-40 sm:size-(--control-height)"
               >
-                <RotateCcw className="size-3" />
+                <RotateCcw className="size-3.5" />
               </button>
             ) : null}
           </div>
@@ -1165,7 +1165,7 @@ function PreviewItemRow({
               <button
                 type="button"
                 onClick={onToggleExpand}
-                className="inline-flex items-center gap-1 rounded-sm border border-border bg-muted/30 px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground tabular-nums"
+                className="inline-flex h-(--control-height) items-center gap-1 rounded-sm border border-border bg-muted/30 px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground tabular-nums"
               >
                 <span>
                   {item.effectiveVariations.length}{" "}

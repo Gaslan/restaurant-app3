@@ -234,7 +234,6 @@ function DashboardShellInner({
                       <SidebarMenuButton
                         isActive={isActive}
                         tooltip={item.label}
-                        className="h-11 md:h-10"
                         render={<Link href={item.href} onClick={handleNavClick} />}
                       >
                         <Icon className="size-4" />
@@ -255,7 +254,6 @@ function DashboardShellInner({
                   <SidebarMenuButton
                     isActive={isSubscriptionActive}
                     tooltip={tr.dashboard.subscription}
-                    className="h-11 md:h-10"
                     render={
                       <Link
                         href={accountSubscriptionHref}
@@ -271,7 +269,6 @@ function DashboardShellInner({
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     tooltip="Canlı QR Menüyü Gör"
-                    className="h-11 md:h-10"
                     render={
                       <Link
                         href={publicQrPath}

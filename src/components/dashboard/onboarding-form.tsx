@@ -245,7 +245,6 @@ export function OnboardingForm({
               placeholder={tr.onboarding.restaurantNamePlaceholder}
               aria-invalid={Boolean(fieldErrors.name?.length)}
               disabled={isSubmitting}
-              className="h-10"
             />
             {fieldErrors.name?.[0] ? (
               <p className="text-xs text-destructive">{fieldErrors.name[0]}</p>
@@ -269,7 +268,7 @@ export function OnboardingForm({
                 slugStatus.state === "unavailable"
               }
               disabled={isSubmitting}
-              className="h-10 font-mono text-sm"
+              className="font-mono text-sm"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
@@ -322,7 +321,7 @@ export function OnboardingForm({
               }}
               disabled={isSubmitting}
             >
-              <SelectTrigger id="restaurant-currency" className="h-10 w-full">
+              <SelectTrigger id="restaurant-currency" className="w-full">
                 <SelectValue>
                   {selectedCurrency?.label ?? tr.onboarding.currencyLabel}
                 </SelectValue>
@@ -383,7 +382,7 @@ export function OnboardingForm({
                 className={buttonVariants({
                   variant: "outline",
                   size: "lg",
-                  className: "h-11 sm:w-auto",
+                  className: "sm:w-auto",
                 })}
               >
                 {tr.common.cancel}
@@ -393,7 +392,7 @@ export function OnboardingForm({
               type="submit"
               size="lg"
               disabled={isSubmitting || slugStatus.state === "checking"}
-              className="h-11 w-full flex-1 text-sm font-medium"
+              className="w-full flex-1 text-sm font-medium"
             >
               {isSubmitting ? (
                 <>

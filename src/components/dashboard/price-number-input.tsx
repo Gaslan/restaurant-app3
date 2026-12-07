@@ -135,19 +135,11 @@ export function PriceNumberInput({
     }
   }
 
-  const containerHeightClass =
-    size === "sm"
-      ? "h-7"
-      : size === "md"
-        ? "h-9"
-        : size === "lg"
-          ? "h-10"
-          : "h-8";
-  const stepperWidthClass =
-    size === "sm" ? "w-6" : size === "lg" ? "w-9" : "w-7";
-  const iconSizeClass = size === "lg" ? "size-3.5" : "size-3";
-  const symbolSizeClass = size === "sm" ? "text-[11px]" : "text-xs";
-  const inputTextSizeClass = size === "sm" ? "text-xs" : "text-sm";
+  const containerHeightClass = "h-(--control-height)";
+  const stepperWidthClass = size === "sm" ? "w-7" : "w-9";
+  const iconSizeClass = "size-3.5";
+  const symbolSizeClass = "text-xs";
+  const inputTextSizeClass = "text-sm";
   const displayValue = isFocused ? draft : formatPriceAmount(value);
 
   return (

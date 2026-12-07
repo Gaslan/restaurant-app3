@@ -208,11 +208,11 @@ export function QrCodeCenter({ restaurant, publicUrl }: QrCodeCenterProps) {
       >
         <div className="max-w-full overflow-x-auto border-b border-border pb-1">
           <TabsList variant="line" className="h-auto w-max gap-1">
-            <TabsTrigger value="pdf-studio" className="gap-2 px-3 py-2">
+            <TabsTrigger value="pdf-studio" className="h-(--control-height) gap-2 px-3.5">
               <FileText className="size-4" />
               <span>{tr.qr.printStudio.tabPdfStudio}</span>
             </TabsTrigger>
-            <TabsTrigger value="quick-export" className="gap-2 px-3 py-2">
+            <TabsTrigger value="quick-export" className="h-(--control-height) gap-2 px-3.5">
               <QrCode className="size-4" />
               <span>{tr.qr.printStudio.tabQuickExport}</span>
             </TabsTrigger>

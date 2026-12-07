@@ -614,7 +614,7 @@ export function PublicMenuView({ data }: PublicMenuViewProps) {
                 <SelectTrigger
                   size="sm"
                   aria-label={dict.switchMenuLabel}
-                  className="max-w-32 rounded-full sm:max-w-47.5"
+                  className="max-w-32 rounded-full data-[size=sm]:h-8 sm:max-w-47.5"
                   style={{
                     borderColor: "var(--brand-border)",
                     backgroundColor: "var(--brand-surface)",

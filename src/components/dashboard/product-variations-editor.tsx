@@ -178,7 +178,7 @@ export function ProductVariationsEditor({
                   disabled={disabled}
                   onClick={() => handleToggleDefault(variation.id)}
                   aria-pressed={variation.isDefault}
-                  className="gap-1.5 sm:h-8"
+                  className="gap-1.5"
                 >
                   {variation.isDefault ? (
                     <Check className="size-3.5" />

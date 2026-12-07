@@ -382,8 +382,8 @@ function OverviewSkeleton() {
           <Skeleton className="h-4 w-80 max-w-full" />
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="h-8 w-32 rounded-md" />
-          <Skeleton className="h-8 w-32 rounded-md" />
+          <Skeleton className="h-10 w-32 rounded-md" />
+          <Skeleton className="h-10 w-32 rounded-md" />
         </div>
       </div>
 

@@ -722,7 +722,7 @@ export function AiMenuImporter({
                     type="button"
                     disabled={analysisStage !== "idle"}
                     onClick={resetAll}
-                    className="text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className="inline-flex h-(--control-height) items-center rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
                   >
                     Temizle
                   </button>
@@ -758,9 +758,9 @@ export function AiMenuImporter({
                           disabled={analysisStage !== "idle"}
                           aria-label={`${item.file.name} — ${tr.menuImport.removeFileLabel}`}
                           onClick={() => removeSelectedFile(item.id)}
-                          className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded border border-border bg-background/95 text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
+                          className="absolute top-1.5 right-1.5 flex size-(--control-height) items-center justify-center rounded border border-border bg-background/95 text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
                         >
-                          <X className="size-3.5" />
+                          <X className="size-4" />
                         </button>
                       </div>
 
@@ -825,7 +825,7 @@ export function AiMenuImporter({
                     disabled={isCommitting}
                     onClick={() => setTargetMode("new_menu")}
                     className={cn(
-                      "rounded-sm px-3 py-1.5 text-xs font-medium transition-colors",
+                      "inline-flex h-(--control-height) items-center justify-center rounded-sm px-3 text-xs font-medium transition-colors",
                       targetMode === "new_menu"
                         ? "border border-border bg-background text-foreground shadow-none"
                         : "border border-transparent text-muted-foreground hover:text-foreground",
@@ -840,7 +840,7 @@ export function AiMenuImporter({
                     disabled={isCommitting || existingMenus.length === 0}
                     onClick={() => setTargetMode("existing_menu")}
                     className={cn(
-                      "rounded-sm px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50",
+                      "inline-flex h-(--control-height) items-center justify-center rounded-sm px-3 text-xs font-medium transition-colors disabled:opacity-50",
                       targetMode === "existing_menu"
                         ? "border border-border bg-background text-foreground shadow-none"
                         : "border border-transparent text-muted-foreground hover:text-foreground",
@@ -968,7 +968,7 @@ export function AiMenuImporter({
                           name: event.target.value,
                         }))
                       }
-                      className="h-8 max-w-sm bg-background font-semibold shadow-none"
+                      className="max-w-sm bg-background font-semibold shadow-none"
                     />
                     <Badge
                       variant="secondary"
@@ -1071,7 +1071,7 @@ export function AiMenuImporter({
                                       }),
                                     )
                                   }
-                                  className="h-8 shadow-none"
+                                  className="shadow-none"
                                 />
                               </div>
 
@@ -1096,7 +1096,7 @@ export function AiMenuImporter({
                                       }),
                                     )
                                   }
-                                  className="h-8 shadow-none"
+                                  className="shadow-none"
                                 />
                               </div>
                             </div>
@@ -1137,7 +1137,7 @@ export function AiMenuImporter({
                                     [product.id]: !prev[product.id],
                                   }))
                                 }
-                                className="h-7 gap-1 px-2 text-xs shadow-none"
+                                className="gap-1.5 px-3 text-xs shadow-none"
                               >
                                 <span>{tr.menuImport.detailsToggle}</span>
                                 {isExpanded ? (
@@ -1158,9 +1158,9 @@ export function AiMenuImporter({
                                 onClick={() =>
                                   deleteProduct(category.id, product.id)
                                 }
-                                className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                               >
-                                <Trash2 className="size-3.5" />
+                                <Trash2 className="size-4" />
                               </Button>
                             </div>
                           </div>
@@ -1212,9 +1212,9 @@ export function AiMenuImporter({
                                             { label: event.target.value },
                                           )
                                         }
-                                        className="h-7 min-w-0 flex-1 text-xs shadow-none"
+                                        className="min-w-0 flex-1 text-xs shadow-none"
                                       />
-                                      <div className="w-28 shrink-0">
+                                      <div className="w-32 shrink-0">
                                         <PriceNumberInput
                                           value={variation.price}
                                           currencySymbol={currencySymbol}
@@ -1276,7 +1276,7 @@ export function AiMenuImporter({
                                         )
                                       }
                                       className={cn(
-                                        "rounded-md border px-2 py-1 text-xs font-medium transition-colors",
+                                        "inline-flex h-(--control-height) items-center rounded-md border px-3 text-xs font-medium transition-colors",
                                         selected
                                           ? "border-primary bg-primary text-primary-foreground"
                                           : "border-border bg-background text-muted-foreground hover:text-foreground",
@@ -1311,7 +1311,7 @@ export function AiMenuImporter({
                                         )
                                       }
                                       className={cn(
-                                        "rounded-md border px-2 py-1 text-xs font-medium transition-colors",
+                                        "inline-flex h-(--control-height) items-center rounded-md border px-3 text-xs font-medium transition-colors",
                                         selected
                                           ? "border-primary bg-primary text-primary-foreground"
                                           : "border-border bg-background text-muted-foreground hover:text-foreground",

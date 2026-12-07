@@ -44,6 +44,8 @@ Bu dosya, yönetim paneli (`/dashboard`, `/onboarding`, `/login`) ve herkese aç
 - **Liste Yoğunluğu (Menü, Kategori, Ürün):**
   - Büyük boşluklu kart ızgaraları yerine tek bir `rounded-lg border border-border bg-card divide-y divide-border` çerçevesi içinde kompakt, hizalı satırlar kullan:
     `[Drag Handle] [40x40 Kare Görsel] [Başlık + Tek Satır Meta] ... [tabular-nums Fiyat] [Kompakt Switch] [Aksiyonlar]`
+- **Standart Kontrol Yüksekliği (`--control-height: 2.5rem` / `40px`):**
+  - Yönetim panellerindeki (`/dashboard`, `/onboarding`, `/login`) tüm butonlar, ikon butonları, metin girişleri (`Input`), seçiciler (`SelectTrigger`), sekme çubukları (`TabsList` / `TabsTrigger`), kenar menü satırları (`SidebarMenuButton`) ve buton benzeri etkileşimli kontroller hem masaüstünde hem mobilde merkezî `--control-height` (`40px`) token'ını kullanır.
 
 ---
 

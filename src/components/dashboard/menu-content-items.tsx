@@ -108,7 +108,6 @@ function InlinePriceEditor({
 
   const checkButtonClassName = cn(
     "shrink-0 shadow-none transition-colors",
-    isMobileVariant ? "size-10" : "size-9",
     isDirty || isSaving
       ? "border-emerald-600/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
       : "border-border bg-muted/40 text-muted-foreground",
@@ -161,9 +160,7 @@ function InlinePriceEditor({
         onClick={onCancel}
         className={cn(
           "shrink-0 text-muted-foreground shadow-none hover:bg-muted hover:text-foreground",
-          isMobileVariant
-            ? "size-10 border-border bg-background"
-            : "size-9",
+          isMobileVariant && "border-border bg-background",
         )}
       >
         <X className="size-4" />
@@ -290,7 +287,7 @@ function ProductRowContent({
           disabled={effectiveDragDisabled}
           aria-label={`${product.name} — ${tr.product.dragHandleLabel}`}
           className={cn(
-            "flex size-6 shrink-0 touch-none items-center justify-center rounded text-muted-foreground/30 transition-colors hover:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            "flex h-(--control-height) w-7 shrink-0 touch-none items-center justify-center rounded text-muted-foreground/30 transition-colors hover:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             isOverlay
               ? "cursor-grabbing text-primary"
               : effectiveDragDisabled
@@ -358,7 +355,7 @@ function ProductRowContent({
                 ? tr.product.variationPriceEditHint
                 : tr.product.quickPriceEditHint
             }`}
-            className="group/price inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-dashed border-border/90 bg-muted/20 px-2.5 py-1 text-sm font-medium text-foreground tabular-nums transition-colors hover:border-foreground/40 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 lg:hidden"
+            className="group/price inline-flex h-(--control-height) shrink-0 cursor-pointer items-center gap-1 rounded-md border border-dashed border-border/90 bg-muted/20 px-2.5 text-sm font-medium text-foreground tabular-nums transition-colors hover:border-foreground/40 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 lg:hidden"
           >
             <span>{formattedPrice}</span>
             <Pencil className="size-3 text-muted-foreground transition-colors group-hover/price:text-foreground" />
@@ -415,7 +412,7 @@ function ProductRowContent({
                   ? tr.product.variationPriceEditHint
                   : tr.product.quickPriceEditHint
               }`}
-              className="group/price inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-border/90 bg-muted/20 px-2 py-0.5 text-sm font-medium text-foreground tabular-nums transition-colors hover:border-foreground/40 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+              className="group/price inline-flex h-(--control-height) min-w-0 cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-border/90 bg-muted/20 px-2.5 text-sm font-medium text-foreground tabular-nums transition-colors hover:border-foreground/40 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
             >
               <span className="truncate">{formattedPrice}</span>
               <Pencil className="size-3 shrink-0 text-muted-foreground transition-colors group-hover/price:text-foreground" />
@@ -774,7 +771,7 @@ export function SortableCategorySection({
               disabled={isDragDisabled}
               aria-label={`${category.name} — ${tr.category.dragHandleLabel}`}
               className={cn(
-                "flex size-6 shrink-0 touch-none items-center justify-center rounded text-muted-foreground/30 transition-colors hover:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "flex h-(--control-height) w-7 shrink-0 touch-none items-center justify-center rounded text-muted-foreground/30 transition-colors hover:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 isDragging ? "cursor-grabbing text-primary" : "cursor-grab",
                 isDragDisabled ? "pointer-events-none opacity-20" : null,
               )}
@@ -830,7 +827,7 @@ export function SortableCategorySection({
               <DropdownMenuTrigger
                 type="button"
                 aria-label={`${category.name} — ${tr.menuContent.categoryActionsLabel}`}
-                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-popup-open:bg-muted/70 data-popup-open:text-foreground"
+                className="flex size-(--control-height) shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-popup-open:bg-muted/70 data-popup-open:text-foreground"
               >
                 <MoreHorizontal className="size-4" />
               </DropdownMenuTrigger>
@@ -879,7 +876,7 @@ export function SortableCategorySection({
                   ? `${category.name} — ${tr.menuContent.expandCategory}`
                   : `${category.name} — ${tr.menuContent.collapseCategory}`
               }
-              className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="flex size-(--control-height) shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {isCollapsed ? (
                 <ChevronRight className="size-4" />

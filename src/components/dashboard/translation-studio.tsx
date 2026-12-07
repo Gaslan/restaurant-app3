@@ -874,12 +874,12 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
         <div className="overflow-hidden rounded-lg border border-border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 p-3.5 sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-md border border-border bg-background p-0.5">
+              <div className="inline-flex h-(--control-height) items-center rounded-md border border-border bg-background p-0.5">
                 <button
                   type="button"
                   onClick={() => setFilter("all")}
                   className={cn(
-                    "rounded-sm px-2.5 py-1 text-xs font-medium tabular-nums transition-colors",
+                    "inline-flex h-full items-center rounded-sm px-3 text-xs font-medium tabular-nums transition-colors",
                     filter === "all"
                       ? "bg-muted text-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -891,7 +891,7 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
                   type="button"
                   onClick={() => setFilter("missing")}
                   className={cn(
-                    "rounded-sm px-2.5 py-1 text-xs font-medium tabular-nums transition-colors",
+                    "inline-flex h-full items-center rounded-sm px-3 text-xs font-medium tabular-nums transition-colors",
                     filter === "missing"
                       ? "bg-muted text-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -909,7 +909,7 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder={tr.translations.searchPlaceholder}
                   aria-label={tr.translations.searchPlaceholder}
-                  className="h-8 pl-8 text-xs shadow-none"
+                  className="pl-8 text-sm shadow-none"
                 />
               </div>
             </div>
@@ -1073,7 +1073,7 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
                                   event.target.value,
                                 )
                               }
-                              className="h-9 text-sm shadow-none"
+                              className="text-sm shadow-none"
                             />
                             {menu.description ? (
                               <Textarea
@@ -1165,7 +1165,7 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
                                   event.target.value,
                                 )
                               }
-                              className="h-9 text-sm shadow-none"
+                              className="text-sm shadow-none"
                             />
                             {category.description ? (
                               <Textarea
@@ -1284,7 +1284,7 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
                                     event.target.value,
                                   )
                                 }
-                                className="h-9 text-sm shadow-none"
+                                className="text-sm shadow-none"
                               />
                               {product.description ? (
                                 <Textarea
@@ -1339,7 +1339,7 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
                                               event.target.value,
                                             )
                                           }
-                                          className="h-8 text-xs shadow-none"
+                                          className="text-xs shadow-none"
                                         />
                                       </div>
                                     ))}
@@ -1379,7 +1379,7 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
                                                 event.target.value,
                                               )
                                             }
-                                            className="h-8 text-xs shadow-none"
+                                            className="text-xs shadow-none"
                                           />
                                         </div>
 
@@ -1408,7 +1408,7 @@ export function TranslationStudio({ workspace }: TranslationStudioProps) {
                                                   event.target.value,
                                                 )
                                               }
-                                              className="h-8 text-xs shadow-none"
+                                              className="text-xs shadow-none"
                                             />
                                           </div>
                                         ))}

@@ -1336,14 +1336,14 @@ export function MenuContentManager({
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={tr.menuContent.searchPlaceholder}
                 aria-label={tr.menuContent.searchPlaceholder}
-                className="h-9 bg-card pr-8 pl-9"
+                className="bg-card pr-10 pl-9"
               />
               {searchQuery.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Aramayı temizle"
-                  className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="absolute top-1/2 right-0 flex h-(--control-height) w-9 -translate-y-1/2 items-center justify-center rounded-r-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -1371,7 +1371,7 @@ export function MenuContentManager({
                   }
                 }}
               >
-                <SelectTrigger className="h-9 w-full bg-card sm:w-44">
+                <SelectTrigger className="w-full bg-card sm:w-44">
                   <SelectValue>
                     <span className="flex items-center gap-2">
                       <span

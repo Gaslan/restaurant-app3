@@ -81,7 +81,7 @@ export function LoginCard() {
           variant="outline"
           onClick={handleGoogleLogin}
           disabled={isLoading}
-          className="h-11 w-full gap-2.5 text-sm font-medium"
+          className="w-full gap-2.5 text-sm font-medium"
         >
           {isLoading ? (
             <Loader2 className="size-4 animate-spin" />

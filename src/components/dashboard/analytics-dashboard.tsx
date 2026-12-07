@@ -371,7 +371,7 @@ export function AnalyticsDashboard({
                 href={`${basePath}/analytics?range=7d`}
                 prefetch={false}
                 className={cn(
-                  "px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-sm",
+                  "inline-flex h-(--control-height) items-center justify-center px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-sm",
                   report.range === "7d"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
@@ -383,7 +383,7 @@ export function AnalyticsDashboard({
                 href={`${basePath}/analytics?range=30d`}
                 prefetch={false}
                 className={cn(
-                  "border-l border-border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-sm",
+                  "inline-flex h-(--control-height) items-center justify-center border-l border-border px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-sm",
                   report.range === "30d"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",

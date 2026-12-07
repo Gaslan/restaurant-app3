@@ -76,15 +76,15 @@ function MenuContentPageSkeleton() {
             <Skeleton className="h-5 w-16 rounded-full" />
           </div>
           <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-28 rounded-md" />
-            <Skeleton className="h-8 w-32 rounded-md" />
+            <Skeleton className="h-10 w-28 rounded-md" />
+            <Skeleton className="h-10 w-32 rounded-md" />
           </div>
         </div>
       </div>
 
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <Skeleton className="h-9 w-full rounded-md sm:w-72" />
-        <Skeleton className="h-9 w-full rounded-md sm:w-44" />
+        <Skeleton className="h-10 w-full rounded-md sm:w-72" />
+        <Skeleton className="h-10 w-full rounded-md sm:w-44" />
       </div>
 
       <div className="space-y-4">
@@ -94,7 +94,7 @@ function MenuContentPageSkeleton() {
               <Skeleton className="h-6 w-28 rounded-md" />
               <Skeleton className="h-5 w-6 rounded-md" />
             </div>
-            <Skeleton className="size-7 rounded-md" />
+            <Skeleton className="size-10 rounded-md" />
           </div>
           <div className="divide-y divide-border/50 border-t border-border/60">
             <div className="px-4 py-3">
@@ -111,7 +111,7 @@ function MenuContentPageSkeleton() {
               <Skeleton className="h-6 w-32 rounded-md" />
               <Skeleton className="h-5 w-6 rounded-md" />
             </div>
-            <Skeleton className="size-7 rounded-md" />
+            <Skeleton className="size-10 rounded-md" />
           </div>
           <div className="border-t border-border/60 px-4 py-3">
             <Skeleton className="h-6 w-full rounded" />

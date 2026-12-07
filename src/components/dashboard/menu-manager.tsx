@@ -167,7 +167,7 @@ function SortableMenuRow({
           disabled={isReordering}
           aria-label={`${menu.name} — ${tr.menu.dragHandleLabel}`}
           className={cn(
-            "flex size-8 shrink-0 touch-none items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            "flex size-(--control-height) shrink-0 touch-none items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             isDragging ? "cursor-grabbing text-primary" : "cursor-grab",
             isReordering ? "pointer-events-none opacity-50" : null,
           )}
