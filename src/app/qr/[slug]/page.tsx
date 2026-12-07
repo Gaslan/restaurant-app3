@@ -11,13 +11,11 @@ import {
 } from "@/components/qr/qr-brand-provider";
 import { QrLanguageSwitcher } from "@/components/qr/qr-language-switcher";
 import { QrPageViewTracker } from "@/components/qr/qr-page-view-tracker";
-import {
-  LiveOpenStatusBadge,
-  RestaurantInfoContent,
-} from "@/components/qr/restaurant-info-sheet";
+import { LiveOpenStatusBadge } from "@/components/qr/restaurant-info-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buildQrHref, getQrDictionary } from "@/lib/i18n/qr-locales";
 import { tr } from "@/lib/i18n/tr";
+import { cn } from "@/lib/utils";
 
 function resolveLangParam(
   rawLang: string | string[] | undefined,
@@ -77,23 +75,46 @@ async function WelcomeContent({
 
   const { restaurant, menus } = data;
   const dict = getQrDictionary(restaurant.activeLocale);
+  const hasCoverImage = Boolean(restaurant.coverImageUrl);
+  const hasFullscreenCover =
+    hasCoverImage && restaurant.branding.coverImageDisplayMode === "fullscreen";
+  const hasTopCover = hasCoverImage && !hasFullscreenCover;
 
   return (
     <QrBrandProvider
       branding={restaurant.branding}
       dir={restaurant.dir}
       lang={restaurant.activeLocale}
-      className="flex flex-col"
+      isFullscreenPhoto={hasFullscreenCover}
+      className={
+        hasFullscreenCover ? "relative isolate flex flex-col" : "flex flex-col"
+      }
     >
       <QrPageViewTracker slug={restaurant.slug} type="welcome" />
-      <div
-        aria-hidden="true"
-        className="h-1.5 w-full"
-        style={{ backgroundColor: "var(--brand-accent)" }}
-      />
 
-      {restaurant.coverImageUrl ? (
-        <div className="relative h-40 w-full overflow-hidden sm:h-52">
+      {hasFullscreenCover && restaurant.coverImageUrl ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 -z-10 overflow-hidden"
+          style={{ backgroundColor: "var(--brand-bg)" }}
+        >
+          <Image
+            src={restaurant.coverImageUrl}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+          <div
+            className="absolute inset-0"
+            style={{ backgroundColor: "rgba(12, 12, 14, 0.56)" }}
+          />
+        </div>
+      ) : null}
+
+      {hasTopCover && restaurant.coverImageUrl ? (
+        <div className="relative h-44 w-full overflow-hidden border-b border-border sm:h-56">
           <Image
             src={restaurant.coverImageUrl}
             alt={restaurant.name}
@@ -115,7 +136,7 @@ async function WelcomeContent({
       ) : null}
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        {!restaurant.coverImageUrl && restaurant.enabledLocales.length > 1 ? (
+        {!hasTopCover && restaurant.enabledLocales.length > 1 ? (
           <div className="mb-4 flex justify-end">
             <QrLanguageSwitcher
               activeLocale={restaurant.activeLocale}
@@ -126,13 +147,7 @@ async function WelcomeContent({
         ) : null}
 
         <header className="flex flex-col items-center text-center">
-          <div
-            className={
-              restaurant.coverImageUrl
-                ? "-mt-16 relative z-10 mb-4"
-                : "mb-4"
-            }
-          >
+          <div className={hasTopCover ? "-mt-16 relative z-10 mb-4" : "mb-4"}>
             {restaurant.logoUrl ? (
               <div className="relative size-24 overflow-hidden rounded-2xl border-2 border-border bg-card sm:size-28">
                 <Image
@@ -174,6 +189,9 @@ async function WelcomeContent({
             <LiveOpenStatusBadge
               workingHours={restaurant.workingHours}
               locale={restaurant.activeLocale}
+              className={
+                hasFullscreenCover ? "bg-card/90 backdrop-blur-xs" : undefined
+              }
             />
           </div>
         </header>
@@ -188,7 +206,10 @@ async function WelcomeContent({
 
           {menus.length === 0 ? (
             <div
-              className="flex flex-col items-center justify-center rounded-2xl border px-6 py-10 text-center"
+              className={cn(
+                "flex flex-col items-center justify-center rounded-2xl border px-6 py-10 text-center",
+                hasFullscreenCover && "backdrop-blur-md",
+              )}
               style={{
                 borderColor: "var(--brand-border)",
                 backgroundColor: "var(--brand-surface)",
@@ -217,19 +238,16 @@ async function WelcomeContent({
                     restaurant.activeLocale,
                   )}
                   prefetch={true}
-                  className="group relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5"
+                  className={cn(
+                    "group flex items-center justify-between gap-4 rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5",
+                    hasFullscreenCover && "backdrop-blur-md",
+                  )}
                   style={{
                     borderColor: "var(--brand-border)",
                     backgroundColor: "var(--brand-surface)",
                   }}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-y-0 start-0 w-1.5"
-                    style={{ backgroundColor: "var(--brand-accent)" }}
-                  />
-
-                  <div className="min-w-0 space-y-1 ps-2">
+                  <div className="min-w-0 space-y-1">
                     <h3 className="text-base font-semibold tracking-tight sm:text-lg">
                       {menu.name}
                     </h3>
@@ -256,23 +274,6 @@ async function WelcomeContent({
               ))}
             </div>
           )}
-        </section>
-
-        <section
-          aria-labelledby="info-heading"
-          className="mt-10 border-t pt-8"
-          style={{ borderColor: "var(--brand-border)" }}
-        >
-          <h2
-            id="info-heading"
-            className="mb-5 text-base font-semibold tracking-tight sm:text-lg"
-          >
-            {dict.infoSectionTitle}
-          </h2>
-          <RestaurantInfoContent
-            restaurant={restaurant}
-            locale={restaurant.activeLocale}
-          />
         </section>
       </main>
 
@@ -301,10 +302,6 @@ function WelcomeSkeleton() {
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-20 w-full rounded-2xl" />
         <Skeleton className="h-20 w-full rounded-2xl" />
-      </div>
-      <div className="mt-10 space-y-3">
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-56 w-full rounded-xl" />
       </div>
     </div>
   );

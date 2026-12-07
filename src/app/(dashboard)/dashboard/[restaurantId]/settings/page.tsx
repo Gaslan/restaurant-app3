@@ -40,10 +40,8 @@ function SettingsPageSkeleton() {
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
       <Skeleton className="h-10 w-full max-w-xl rounded-lg" />
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Skeleton className="h-115 rounded-xl lg:col-span-7" />
-        <Skeleton className="h-95 rounded-xl lg:col-span-5" />
-      </div>
+      <Skeleton className="h-115 w-full rounded-xl" />
+      <Skeleton className="h-36 w-full rounded-xl" />
     </div>
   );
 }

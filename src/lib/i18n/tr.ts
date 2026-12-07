@@ -531,7 +531,8 @@ export const tr = {
     description:
       "İşletme bilgilerinizi, marka görünümünüzü, harita konumunuzu, çalışma saatlerinizi ve iletişim kanallarınızı yönetin.",
     tabs: {
-      generalAndBranding: "Genel & Marka",
+      general: "Genel",
+      appearance: "Görünüm",
       location: "Konum & Harita",
       workingHours: "Çalışma Saatleri",
       contacts: "İletişim & Sosyal Medya",
@@ -546,17 +547,38 @@ export const tr = {
       isActiveLabel: "QR Menü Yayında",
       isActiveHint:
         "Pasif yapıldığında müşteriler QR menünüze geçici olarak erişemez.",
-      saveButton: "Genel & Marka Ayarlarını Kaydet",
+      saveButton: "İşletme Bilgilerini Kaydet",
     },
     branding: {
       sectionTitle: "Marka Kimliği",
       logoLabel: "Restoran Logosu",
       logoDescription: "QR menü karşılama ekranında ve QR kartında görünür.",
+      coverImageLabel: "Arka Plan Görseli",
+      coverImageDescription:
+        "QR menü giriş sayfasında kapak fotoğrafı veya tam ekran arka plan olarak görünür.",
+      coverDisplayModeLabel: "Arka Plan Gösterim Biçimi",
+      coverDisplayModeDescription:
+        "Arka plan görselinin QR menü giriş sayfasında nasıl gösterileceğini seçin.",
+      coverDisplayModeEmptyHint:
+        "Seçtiğiniz yerleşim, bir arka plan görseli yüklediğinizde QR menü giriş sayfasında uygulanır.",
+      coverDisplayModes: {
+        top: {
+          title: "Üstte",
+          description:
+            "QR menü giriş sayfasının üst kısmında kapak fotoğrafı olarak görünür.",
+        },
+        fullscreen: {
+          title: "Tam Ekran",
+          description:
+            "QR menü giriş sayfasının tamamında arka plan fotoğrafı olarak görünür.",
+        },
+      },
       primaryColorLabel: "Ana Renk",
       accentColorLabel: "Vurgu Rengi",
       backgroundColorLabel: "Arka Plan Rengi",
       presetsLabel: "Hazır Renk Paletleri",
       previewTitle: "Canlı Karşılama Önizlemesi",
+      saveButton: "Görünüm Ayarlarını Kaydet",
     },
     location: {
       sectionTitle: "Adres ve Konum Bilgileri",

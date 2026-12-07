@@ -11,10 +11,13 @@ import {
   Eye,
   EyeOff,
   Globe,
+  Image as ImageIcon,
   Loader2,
   Mail,
   MapPin,
+  Maximize2,
   Palette,
+  PanelTop,
   Phone,
   Plus,
   Save,
@@ -66,12 +69,14 @@ import {
   CURRENCY_CATALOG,
   DAYS_OF_WEEK,
   isCurrencyCode,
+  type CoverImageDisplayMode,
   type CurrencyCode,
   type DayOfWeek,
   type ImageAsset,
   type Restaurant,
 } from "@/core/domain";
 import { tr } from "@/lib/i18n/tr";
+import { cn } from "@/lib/utils";
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
@@ -221,23 +226,13 @@ interface TabProps {
   onSaved: (updated: Restaurant) => void;
 }
 
-function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
+function GeneralTab({ restaurant, onSaved }: TabProps) {
   const router = useRouter();
   const [name, setName] = useState(restaurant.name);
   const [slug, setSlug] = useState(restaurant.slug);
   const [slogan, setSlogan] = useState(restaurant.description);
   const [currency, setCurrency] = useState<CurrencyCode>(restaurant.currency);
   const [isActive, setIsActive] = useState(restaurant.isActive);
-  const [logo, setLogo] = useState<ImageAsset | null>(restaurant.logo);
-  const [primaryColor, setPrimaryColor] = useState(
-    restaurant.branding.primaryColor,
-  );
-  const [accentColor, setAccentColor] = useState(
-    restaurant.branding.accentColor,
-  );
-  const [backgroundColor, setBackgroundColor] = useState(
-    restaurant.branding.backgroundColor,
-  );
 
   const [isSaving, setIsSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -314,17 +309,13 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
 
     try {
       const result = await updateRestaurantSettingsAction(restaurant.id, {
-        section: "generalAndBranding",
+        section: "general",
         data: {
           name,
           slug,
           slogan,
           currency,
           isActive,
-          logo,
-          primaryColor,
-          accentColor,
-          backgroundColor,
         },
       });
 
@@ -349,6 +340,285 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
   const selectedCurrency = CURRENCY_CATALOG.find(
     (item) => item.code === currency,
   );
+
+  return (
+    <div className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+        <Card className="border border-border ring-0 shadow-none">
+          <CardHeader>
+            <CardTitle className="text-base">
+              {tr.settings.general.sectionTitle}
+            </CardTitle>
+            <CardDescription>
+              Restoran adı, dijital menü adresi ve temel işletme ayarları.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="settings-name">
+                {tr.settings.general.nameLabel}
+              </Label>
+              <Input
+                id="settings-name"
+                value={name}
+                maxLength={80}
+                disabled={isSaving}
+                aria-invalid={Boolean(fieldErrors.name?.length)}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  clearError("name");
+                }}
+              />
+              {fieldErrors.name?.[0] ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.name[0]}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="settings-slug">
+                {tr.settings.general.slugLabel}
+              </Label>
+              <Input
+                id="settings-slug"
+                value={slug}
+                maxLength={60}
+                disabled={isSaving}
+                aria-invalid={
+                  Boolean(fieldErrors.slug?.length) ||
+                  slugStatus.state === "unavailable"
+                }
+                onChange={(event) => {
+                  setSlug(event.target.value.toLowerCase());
+                  clearError("slug");
+                }}
+                className="font-mono text-sm"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Globe className="size-3.5 shrink-0" />
+                  <span>{tr.settings.general.slugPreviewLabel}:</span>
+                  <code className="font-mono font-medium text-foreground">
+                    /qr/{trimmedSlug || "..."}
+                  </code>
+                </div>
+
+                {slugStatus.state === "checking" ? (
+                  <span className="inline-flex items-center gap-1 text-muted-foreground">
+                    <Loader2 className="size-3 animate-spin" />
+                    {tr.onboarding.slugChecking}
+                  </span>
+                ) : null}
+
+                {slugStatus.state === "available" ? (
+                  <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 className="size-3.5" />
+                    {tr.onboarding.slugAvailable}
+                  </span>
+                ) : null}
+
+                {slugStatus.state === "unavailable" ? (
+                  <span className="inline-flex items-center gap-1 font-medium text-destructive">
+                    <AlertCircle className="size-3.5" />
+                    {slugStatus.reason}
+                  </span>
+                ) : null}
+              </div>
+
+              {fieldErrors.slug?.[0] ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.slug[0]}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="settings-slogan">
+                  {tr.settings.general.sloganLabel}
+                </Label>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {slogan.length}/160
+                </span>
+              </div>
+              <Textarea
+                id="settings-slogan"
+                rows={2}
+                maxLength={160}
+                value={slogan}
+                disabled={isSaving}
+                placeholder={tr.onboarding.sloganPlaceholder}
+                aria-invalid={Boolean(fieldErrors.slogan?.length)}
+                onChange={(event) => {
+                  setSlogan(event.target.value);
+                  clearError("slogan");
+                }}
+                className="resize-none"
+              />
+              {fieldErrors.slogan?.[0] ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.slogan[0]}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="settings-currency">
+                  {tr.settings.general.currencyLabel}
+                </Label>
+                <Select
+                  value={currency}
+                  disabled={isSaving}
+                  onValueChange={(value) => {
+                    if (typeof value === "string" && isCurrencyCode(value)) {
+                      setCurrency(value);
+                      clearError("currency");
+                    }
+                  }}
+                >
+                  <SelectTrigger id="settings-currency" className="w-full">
+                    <SelectValue>
+                      {selectedCurrency?.label ?? currency}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CURRENCY_CATALOG.map((item) => (
+                      <SelectItem key={item.code} value={item.code}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {fieldErrors.currency?.[0] ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.currency[0]}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3.5 py-2.5">
+                <div className="space-y-0.5">
+                  <Label
+                    htmlFor="settings-active"
+                    className="text-sm font-medium"
+                  >
+                    {tr.settings.general.isActiveLabel}
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    {tr.settings.general.isActiveHint}
+                  </p>
+                </div>
+                <Switch
+                  id="settings-active"
+                  checked={isActive}
+                  disabled={isSaving}
+                  onCheckedChange={(checked) => setIsActive(checked)}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSaving || slugStatus.state === "checking"}
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                <span>{tr.common.saving}</span>
+              </>
+            ) : (
+              <>
+                <Save className="size-4" />
+                <span>{tr.settings.general.saveButton}</span>
+              </>
+            )}
+          </Button>
+        </div>
+      </form>
+
+      <DeleteRestaurantDangerZone
+        restaurantId={restaurant.id}
+        restaurantName={restaurant.name}
+        restaurantSlug={restaurant.slug}
+      />
+    </div>
+  );
+}
+
+function AppearanceTab({ restaurant, onSaved }: TabProps) {
+  const router = useRouter();
+  const [logo, setLogo] = useState<ImageAsset | null>(restaurant.logo);
+  const [coverImage, setCoverImage] = useState<ImageAsset | null>(
+    restaurant.coverImage,
+  );
+  const [coverImageDisplayMode, setCoverImageDisplayMode] =
+    useState<CoverImageDisplayMode>(restaurant.branding.coverImageDisplayMode);
+  const [primaryColor, setPrimaryColor] = useState(
+    restaurant.branding.primaryColor,
+  );
+  const [accentColor, setAccentColor] = useState(
+    restaurant.branding.accentColor,
+  );
+  const [backgroundColor, setBackgroundColor] = useState(
+    restaurant.branding.backgroundColor,
+  );
+  const [isSaving, setIsSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  function clearError(field: string) {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSaving) return;
+
+    setIsSaving(true);
+    setFieldErrors({});
+
+    try {
+      const result = await updateRestaurantSettingsAction(restaurant.id, {
+        section: "branding",
+        data: {
+          logo,
+          coverImage,
+          coverImageDisplayMode,
+          primaryColor,
+          accentColor,
+          backgroundColor,
+        },
+      });
+
+      if (!result.success) {
+        if (result.fieldErrors) {
+          setFieldErrors(result.fieldErrors);
+        }
+        toast.error(result.error);
+        return;
+      }
+
+      onSaved(result.data);
+      toast.success(tr.settings.saveSuccess);
+      router.refresh();
+    } catch {
+      toast.error(tr.errors.unexpected);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   const previewPrimary = HEX_COLOR_PATTERN.test(primaryColor)
     ? primaryColor
     : "#18181b";
@@ -360,212 +630,182 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
     : "#ffffff";
   const previewBgText = getContrastTextColor(previewBg);
   const previewAccentText = getContrastTextColor(previewAccent);
+  const isFullscreenPreview =
+    Boolean(coverImage) && coverImageDisplayMode === "fullscreen";
+  const isTopCoverPreview =
+    Boolean(coverImage) && coverImageDisplayMode === "top";
+  const previewForegroundColor = isFullscreenPreview
+    ? "#ffffff"
+    : previewBgText;
+
+  const displayModeOptions: ReadonlyArray<{
+    value: CoverImageDisplayMode;
+    title: string;
+    description: string;
+    icon: typeof PanelTop;
+  }> = [
+    {
+      value: "top",
+      title: tr.settings.branding.coverDisplayModes.top.title,
+      description: tr.settings.branding.coverDisplayModes.top.description,
+      icon: PanelTop,
+    },
+    {
+      value: "fullscreen",
+      title: tr.settings.branding.coverDisplayModes.fullscreen.title,
+      description:
+        tr.settings.branding.coverDisplayModes.fullscreen.description,
+      icon: Maximize2,
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
+        <div className="lg:col-span-7">
           <Card className="border border-border ring-0 shadow-none">
-            <CardHeader>
-              <CardTitle className="text-base">
-                {tr.settings.general.sectionTitle}
-              </CardTitle>
-              <CardDescription>
-                Restoran adı, dijital menü adresi ve temel işletme ayarları.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="settings-name">
-                  {tr.settings.general.nameLabel}
-                </Label>
-                <Input
-                  id="settings-name"
-                  value={name}
-                  maxLength={80}
-                  disabled={isSaving}
-                  aria-invalid={Boolean(fieldErrors.name?.length)}
-                  onChange={(event) => {
-                    setName(event.target.value);
-                    clearError("name");
-                  }}
-                />
-                {fieldErrors.name?.[0] ? (
-                  <p className="text-xs text-destructive">
-                    {fieldErrors.name[0]}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="settings-slug">
-                  {tr.settings.general.slugLabel}
-                </Label>
-                <Input
-                  id="settings-slug"
-                  value={slug}
-                  maxLength={60}
-                  disabled={isSaving}
-                  aria-invalid={
-                    Boolean(fieldErrors.slug?.length) ||
-                    slugStatus.state === "unavailable"
-                  }
-                  onChange={(event) => {
-                    setSlug(event.target.value.toLowerCase());
-                    clearError("slug");
-                  }}
-                  className="font-mono text-sm"
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Globe className="size-3.5 shrink-0" />
-                    <span>{tr.settings.general.slugPreviewLabel}:</span>
-                    <code className="font-mono font-medium text-foreground">
-                      /qr/{trimmedSlug || "..."}
-                    </code>
-                  </div>
-
-                  {slugStatus.state === "checking" ? (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <Loader2 className="size-3 animate-spin" />
-                      {tr.onboarding.slugChecking}
-                    </span>
-                  ) : null}
-
-                  {slugStatus.state === "available" ? (
-                    <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="size-3.5" />
-                      {tr.onboarding.slugAvailable}
-                    </span>
-                  ) : null}
-
-                  {slugStatus.state === "unavailable" ? (
-                    <span className="inline-flex items-center gap-1 font-medium text-destructive">
-                      <AlertCircle className="size-3.5" />
-                      {slugStatus.reason}
-                    </span>
-                  ) : null}
-                </div>
-
-                {fieldErrors.slug?.[0] ? (
-                  <p className="text-xs text-destructive">
-                    {fieldErrors.slug[0]}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="settings-slogan">
-                    {tr.settings.general.sloganLabel}
-                  </Label>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {slogan.length}/160
-                  </span>
-                </div>
-                <Textarea
-                  id="settings-slogan"
-                  rows={2}
-                  maxLength={160}
-                  value={slogan}
-                  disabled={isSaving}
-                  placeholder={tr.onboarding.sloganPlaceholder}
-                  aria-invalid={Boolean(fieldErrors.slogan?.length)}
-                  onChange={(event) => {
-                    setSlogan(event.target.value);
-                    clearError("slogan");
-                  }}
-                  className="resize-none"
-                />
-                {fieldErrors.slogan?.[0] ? (
-                  <p className="text-xs text-destructive">
-                    {fieldErrors.slogan[0]}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="settings-currency">
-                    {tr.settings.general.currencyLabel}
-                  </Label>
-                  <Select
-                    value={currency}
-                    disabled={isSaving}
-                    onValueChange={(value) => {
-                      if (typeof value === "string" && isCurrencyCode(value)) {
-                        setCurrency(value);
-                        clearError("currency");
-                      }
-                    }}
-                  >
-                    <SelectTrigger id="settings-currency" className="w-full">
-                      <SelectValue>
-                        {selectedCurrency?.label ?? currency}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CURRENCY_CATALOG.map((item) => (
-                        <SelectItem key={item.code} value={item.code}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {fieldErrors.currency?.[0] ? (
-                    <p className="text-xs text-destructive">
-                      {fieldErrors.currency[0]}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3.5 py-2.5">
-                  <div className="space-y-0.5">
-                    <Label
-                      htmlFor="settings-active"
-                      className="text-sm font-medium"
-                    >
-                      {tr.settings.general.isActiveLabel}
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      {tr.settings.general.isActiveHint}
-                    </p>
-                  </div>
-                  <Switch
-                    id="settings-active"
-                    checked={isActive}
-                    disabled={isSaving}
-                    onCheckedChange={(checked) => setIsActive(checked)}
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border border-border ring-0 shadow-none">
-            <CardHeader>
-              <CardTitle className="text-base">
-                {tr.settings.branding.sectionTitle}
-              </CardTitle>
-              <CardDescription>
-                Logo ve QR menü renk paleti restoranınızın dijital vitrinini
-                belirler.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="gap-6">
               <ImageUploadField
                 restaurantId={restaurant.id}
                 folder="logos"
                 value={logo}
-                onChange={setLogo}
+                onChange={(next) => {
+                  setLogo(next);
+                  clearError("logo");
+                }}
                 label={tr.settings.branding.logoLabel}
                 description={tr.settings.branding.logoDescription}
                 aspectRatio="square"
                 objectFit="contain"
                 disabled={isSaving}
               />
+              {fieldErrors.logo?.[0] ? (
+                <p className="text-xs text-destructive">
+                  {fieldErrors.logo[0]}
+                </p>
+              ) : null}
+
+              <Separator />
+
+              <div className="space-y-4">
+                <ImageUploadField
+                  restaurantId={restaurant.id}
+                  folder="covers"
+                  value={coverImage}
+                  onChange={(next) => {
+                    setCoverImage(next);
+                    clearError("coverImage");
+                  }}
+                  label={tr.settings.branding.coverImageLabel}
+                  description={tr.settings.branding.coverImageDescription}
+                  aspectRatio="wide"
+                  objectFit="cover"
+                  disabled={isSaving}
+                />
+                {fieldErrors.coverImage?.[0] ? (
+                  <p className="text-xs text-destructive">
+                    {fieldErrors.coverImage[0]}
+                  </p>
+                ) : null}
+
+                <div className="space-y-2.5">
+                  <div className="space-y-0.5">
+                    <Label id="cover-display-mode-label">
+                      {tr.settings.branding.coverDisplayModeLabel}
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      {tr.settings.branding.coverDisplayModeDescription}
+                    </p>
+                  </div>
+
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="cover-display-mode-label"
+                    className="grid gap-3 sm:grid-cols-2"
+                  >
+                    {displayModeOptions.map((option) => {
+                      const isSelected = coverImageDisplayMode === option.value;
+                      const OptionIcon = option.icon;
+
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          disabled={isSaving}
+                          onClick={() => {
+                            setCoverImageDisplayMode(option.value);
+                            clearError("coverImageDisplayMode");
+                          }}
+                          className={cn(
+                            "flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60",
+                            isSelected
+                              ? "border-primary bg-primary/5"
+                              : "border-border bg-card hover:border-foreground/25 hover:bg-muted/30",
+                          )}
+                        >
+                          <div
+                            aria-hidden="true"
+                            className="relative h-24 w-full overflow-hidden rounded-lg border border-border bg-background"
+                          >
+                            {option.value === "top" ? (
+                              <div className="flex h-full flex-col">
+                                <div className="flex h-10 w-full items-center justify-center border-b border-border bg-muted">
+                                  <ImageIcon className="size-4 text-muted-foreground" />
+                                </div>
+                                <div className="flex flex-1 flex-col items-center px-3 pb-2">
+                                  <div className="-mt-3 relative z-10 size-5 rounded-md border border-border bg-card" />
+                                  <div className="mt-1.5 h-1.5 w-14 rounded-full bg-foreground/25" />
+                                  <div className="mt-2 h-2.5 w-full rounded bg-muted" />
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="relative flex h-full flex-col items-center justify-center bg-foreground/10 p-3">
+                                <Maximize2 className="absolute top-1.5 right-1.5 size-3 text-muted-foreground" />
+                                <ImageIcon className="absolute bottom-1.5 left-1.5 size-3.5 text-muted-foreground/50" />
+                                <div className="size-5 rounded-md border border-border bg-card" />
+                                <div className="mt-1.5 h-1.5 w-14 rounded-full bg-foreground/45" />
+                                <div className="mt-1 h-1 w-20 rounded-full bg-foreground/25" />
+                                <div className="mt-2 h-2.5 w-24 rounded border border-border bg-card/90" />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                                <OptionIcon className="size-4 shrink-0" />
+                                <span>{option.title}</span>
+                              </span>
+                              {isSelected ? (
+                                <CheckCircle2 className="size-4 shrink-0 text-primary" />
+                              ) : (
+                                <span className="size-4 shrink-0 rounded-full border border-input" />
+                              )}
+                            </div>
+                            <p className="text-xs leading-relaxed text-muted-foreground">
+                              {option.description}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {!coverImage ? (
+                    <p className="text-xs text-muted-foreground">
+                      {tr.settings.branding.coverDisplayModeEmptyHint}
+                    </p>
+                  ) : null}
+
+                  {fieldErrors.coverImageDisplayMode?.[0] ? (
+                    <p className="text-xs text-destructive">
+                      {fieldErrors.coverImageDisplayMode[0]}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
 
               <Separator />
 
@@ -658,22 +898,59 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
               </CardHeader>
               <CardContent>
                 <div
-                  className="overflow-hidden rounded-2xl border border-border transition-colors"
+                  className="relative overflow-hidden rounded-2xl border border-border transition-colors"
                   style={{
                     backgroundColor: previewBg,
-                    color: previewBgText,
+                    color: previewForegroundColor,
                   }}
                 >
-                  <div
-                    className="h-2.5 w-full"
-                    style={{ backgroundColor: previewPrimary }}
-                  />
-                  <div className="space-y-5 p-6 text-center">
-                    <div className="mx-auto flex size-20 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card">
+                  {isFullscreenPreview && coverImage ? (
+                    <>
+                      <Image
+                        src={coverImage.url}
+                        alt={restaurant.name}
+                        fill
+                        sizes="400px"
+                        className="object-cover"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0"
+                        style={{ backgroundColor: "rgba(12, 12, 14, 0.56)" }}
+                      />
+                    </>
+                  ) : null}
+
+                  {isTopCoverPreview && coverImage ? (
+                    <div className="relative h-28 w-full overflow-hidden border-b border-border">
+                      <Image
+                        src={coverImage.url}
+                        alt={restaurant.name}
+                        fill
+                        sizes="400px"
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : null}
+
+                  {!coverImage ? (
+                    <div
+                      className="h-2.5 w-full"
+                      style={{ backgroundColor: previewPrimary }}
+                    />
+                  ) : null}
+
+                  <div className="relative z-10 space-y-5 p-6 text-center">
+                    <div
+                      className={cn(
+                        "mx-auto flex size-20 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card",
+                        isTopCoverPreview && "-mt-14",
+                      )}
+                    >
                       {logo ? (
                         <Image
                           src={logo.url}
-                          alt={name || restaurant.name}
+                          alt={restaurant.name}
                           width={80}
                           height={80}
                           className="size-full object-contain p-1.5"
@@ -683,7 +960,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
                           className="flex size-full items-center justify-center text-xl font-bold tracking-tight text-primary-foreground"
                           style={{ backgroundColor: previewPrimary }}
                         >
-                          {getRestaurantInitials(name || restaurant.name)}
+                          {getRestaurantInitials(restaurant.name)}
                         </span>
                       )}
                     </div>
@@ -692,16 +969,16 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
                       <div className="flex items-center justify-center gap-2">
                         <h3
                           className="text-lg font-bold tracking-tight"
-                          style={{ color: previewBgText }}
+                          style={{ color: previewForegroundColor }}
                         >
-                          {name.trim() || "Restoran Adı"}
+                          {restaurant.name.trim() || "Restoran Adı"}
                         </h3>
                       </div>
                       <p
                         className="mx-auto max-w-xs text-xs leading-relaxed opacity-80"
-                        style={{ color: previewBgText }}
+                        style={{ color: previewForegroundColor }}
                       >
-                        {slogan.trim() ||
+                        {restaurant.description.trim() ||
                           "Restoran sloganınız burada ziyaretçilere görünür."}
                       </p>
                     </div>
@@ -718,9 +995,9 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
                       </div>
                       <p
                         className="font-mono text-[11px] opacity-65"
-                        style={{ color: previewBgText }}
+                        style={{ color: previewForegroundColor }}
                       >
-                        /qr/{trimmedSlug || "restoran-adresi"}
+                        /qr/{restaurant.slug || "restoran-adresi"}
                       </p>
                     </div>
                   </div>
@@ -728,8 +1005,8 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
 
                 <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                   <span>Yayın Durumu</span>
-                  <Badge variant={isActive ? "default" : "secondary"}>
-                    {isActive ? tr.common.active : tr.common.inactive}
+                  <Badge variant={restaurant.isActive ? "default" : "secondary"}>
+                    {restaurant.isActive ? tr.common.active : tr.common.inactive}
                   </Badge>
                 </div>
               </CardContent>
@@ -739,11 +1016,7 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
       </div>
 
       <div className="flex justify-end">
-        <Button
-          type="submit"
-          size="lg"
-          disabled={isSaving || slugStatus.state === "checking"}
-        >
+        <Button type="submit" size="lg" disabled={isSaving}>
           {isSaving ? (
             <>
               <Loader2 className="size-4 animate-spin" />
@@ -752,19 +1025,12 @@ function GeneralAndBrandingTab({ restaurant, onSaved }: TabProps) {
           ) : (
             <>
               <Save className="size-4" />
-              <span>{tr.settings.general.saveButton}</span>
+              <span>{tr.settings.branding.saveButton}</span>
             </>
           )}
         </Button>
       </div>
     </form>
-
-    <DeleteRestaurantDangerZone
-      restaurantId={restaurant.id}
-      restaurantName={restaurant.name}
-      restaurantSlug={restaurant.slug}
-    />
-  </div>
   );
 }
 
@@ -1619,7 +1885,11 @@ export function RestaurantSettingsTabs({
           <TabsList className="h-auto w-max min-w-full justify-start gap-1 p-1 sm:w-fit sm:min-w-0">
             <TabsTrigger value="general" className="h-(--control-height) gap-2 px-3.5">
               <Store className="size-4" />
-              <span>{tr.settings.tabs.generalAndBranding}</span>
+              <span>{tr.settings.tabs.general}</span>
+            </TabsTrigger>
+            <TabsTrigger value="appearance" className="h-(--control-height) gap-2 px-3.5">
+              <Palette className="size-4" />
+              <span>{tr.settings.tabs.appearance}</span>
             </TabsTrigger>
             <TabsTrigger value="location" className="h-(--control-height) gap-2 px-3.5">
               <MapPin className="size-4" />
@@ -1637,10 +1907,11 @@ export function RestaurantSettingsTabs({
         </div>
 
         <TabsContent value="general">
-          <GeneralAndBrandingTab
-            restaurant={restaurant}
-            onSaved={setRestaurant}
-          />
+          <GeneralTab restaurant={restaurant} onSaved={setRestaurant} />
+        </TabsContent>
+
+        <TabsContent value="appearance">
+          <AppearanceTab restaurant={restaurant} onSaved={setRestaurant} />
         </TabsContent>
 
         <TabsContent value="location">

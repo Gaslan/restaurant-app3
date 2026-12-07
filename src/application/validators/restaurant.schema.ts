@@ -4,6 +4,7 @@ import { ForbiddenError } from "@/core/errors/domain-errors";
 
 export const CLOUDINARY_IMAGE_FOLDERS = [
   "logos",
+  "covers",
   "categories",
   "products",
 ] as const;
@@ -18,7 +19,7 @@ export const entityIdSchema = z
   .regex(/^[A-Za-z0-9_-]+$/, "Geçersiz kayıt kimliği.");
 
 const CLOUDINARY_PUBLIC_ID_REGEX =
-  /^restaurants\/[A-Za-z0-9_-]+\/(logos|categories|products)\/[A-Za-z0-9/_-]+$/;
+  /^restaurants\/[A-Za-z0-9_-]+\/(logos|covers|categories|products)\/[A-Za-z0-9/_-]+$/;
 
 export function isOwnedCloudinaryPublicId(
   publicId: string,
@@ -175,8 +176,14 @@ export const updateRestaurantGeneralSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const coverImageDisplayModeSchema = z.enum(["top", "fullscreen"], {
+  error: "Geçerli bir arka plan gösterim biçimi seçin.",
+});
+
 export const updateRestaurantBrandingSchema = z.object({
   logo: imageAssetSchema.nullable(),
+  coverImage: imageAssetSchema.nullable(),
+  coverImageDisplayMode: coverImageDisplayModeSchema.default("top"),
   primaryColor: hexColorSchema,
   accentColor: hexColorSchema,
   backgroundColor: hexColorSchema,

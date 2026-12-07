@@ -178,6 +178,7 @@ function toPublicRestaurantDto(
       primaryColor: restaurant.branding.primaryColor,
       accentColor: restaurant.branding.accentColor,
       backgroundColor: restaurant.branding.backgroundColor,
+      coverImageDisplayMode: restaurant.branding.coverImageDisplayMode,
     },
     location: {
       address: restaurant.location.address,

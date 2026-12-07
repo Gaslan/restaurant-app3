@@ -102,10 +102,12 @@ export function buildRestaurantUpdateInput(
       }
       return {
         logo: parsed.data.logo,
+        coverImage: parsed.data.coverImage,
         branding: {
           primaryColor: parsed.data.primaryColor,
           accentColor: parsed.data.accentColor,
           backgroundColor: parsed.data.backgroundColor,
+          coverImageDisplayMode: parsed.data.coverImageDisplayMode,
         },
       };
     }
@@ -127,10 +129,12 @@ export function buildRestaurantUpdateInput(
         currency: parsed.data.currency,
         isActive: parsed.data.isActive,
         logo: parsed.data.logo,
+        coverImage: parsed.data.coverImage,
         branding: {
           primaryColor: parsed.data.primaryColor,
           accentColor: parsed.data.accentColor,
           backgroundColor: parsed.data.backgroundColor,
+          coverImageDisplayMode: parsed.data.coverImageDisplayMode,
         },
       };
     }
@@ -318,7 +322,7 @@ export class RestaurantService {
       assertImageAssetBelongsToRestaurant(
         repoInput.coverImage,
         restaurantId,
-        "logos",
+        "covers",
       );
     }
 
@@ -339,6 +343,22 @@ export class RestaurantService {
       } catch (cleanupError) {
         console.error(
           "[RestaurantService] Eski logo silinemedi:",
+          cleanupError,
+        );
+      }
+    }
+
+    if (
+      repoInput.coverImage !== undefined &&
+      existing.coverImage?.publicId &&
+      existing.coverImage.publicId !== updated.coverImage?.publicId &&
+      isOwnedCloudinaryPublicId(existing.coverImage.publicId, restaurantId)
+    ) {
+      try {
+        await this.storageService.deleteImage(existing.coverImage.publicId);
+      } catch (cleanupError) {
+        console.error(
+          "[RestaurantService] Eski arka plan görseli silinemedi:",
           cleanupError,
         );
       }

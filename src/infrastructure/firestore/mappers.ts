@@ -7,6 +7,7 @@ import {
   DEFAULT_WEEKLY_WORKING_HOURS,
   PLAN_LIMITS,
   isAllergenKey,
+  isCoverImageDisplayMode,
   isCurrencyCode,
   isDietaryNoticeKey,
   isLocaleCode,
@@ -296,6 +297,9 @@ function mapBranding(value: unknown): RestaurantBranding {
       value.backgroundColor,
       DEFAULT_RESTAURANT_BRANDING.backgroundColor,
     ),
+    coverImageDisplayMode: isCoverImageDisplayMode(value.coverImageDisplayMode)
+      ? value.coverImageDisplayMode
+      : DEFAULT_RESTAURANT_BRANDING.coverImageDisplayMode,
   };
 }
 

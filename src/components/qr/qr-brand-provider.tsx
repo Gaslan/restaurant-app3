@@ -50,6 +50,7 @@ export function getRestaurantInitials(name: string): string {
 
 export function buildBrandCssVariables(
   branding: RestaurantBranding,
+  options?: { isFullscreenPhoto?: boolean },
 ): CSSProperties {
   const primary = sanitizeHexColor(
     branding.primaryColor,
@@ -64,6 +65,7 @@ export function buildBrandCssVariables(
     DEFAULT_RESTAURANT_BRANDING.backgroundColor,
   );
 
+  const isFullscreenPhoto = options?.isFullscreenPhoto === true;
   const isDarkBg = getRelativeLuminance(background) < 0.36;
 
   return {
@@ -72,20 +74,36 @@ export function buildBrandCssVariables(
     "--brand-bg": background,
     "--brand-on-primary": getContrastTextColor(primary),
     "--brand-on-accent": getContrastTextColor(accent),
-    "--brand-fg": isDarkBg ? "#fafafa" : "#18181b",
-    "--brand-muted-fg": isDarkBg ? "#a1a1aa" : "#52525b",
-    "--brand-surface": isDarkBg
-      ? "rgba(255, 255, 255, 0.06)"
-      : "rgba(255, 255, 255, 0.94)",
-    "--brand-surface-hover": isDarkBg
-      ? "rgba(255, 255, 255, 0.095)"
-      : "rgba(24, 24, 27, 0.03)",
-    "--brand-surface-subtle": isDarkBg
-      ? "rgba(255, 255, 255, 0.04)"
-      : "rgba(24, 24, 27, 0.035)",
-    "--brand-border": isDarkBg
-      ? "rgba(255, 255, 255, 0.14)"
-      : "rgba(24, 24, 27, 0.1)",
+    "--brand-fg": isFullscreenPhoto
+      ? "#fafafa"
+      : isDarkBg
+        ? "#fafafa"
+        : "#18181b",
+    "--brand-muted-fg": isFullscreenPhoto
+      ? "rgba(250, 250, 250, 0.78)"
+      : isDarkBg
+        ? "#a1a1aa"
+        : "#52525b",
+    "--brand-surface": isFullscreenPhoto
+      ? "rgba(18, 18, 22, 0.68)"
+      : isDarkBg
+        ? "rgba(255, 255, 255, 0.06)"
+        : "rgba(255, 255, 255, 0.94)",
+    "--brand-surface-hover": isFullscreenPhoto
+      ? "rgba(18, 18, 22, 0.8)"
+      : isDarkBg
+        ? "rgba(255, 255, 255, 0.095)"
+        : "rgba(24, 24, 27, 0.03)",
+    "--brand-surface-subtle": isFullscreenPhoto
+      ? "rgba(255, 255, 255, 0.08)"
+      : isDarkBg
+        ? "rgba(255, 255, 255, 0.04)"
+        : "rgba(24, 24, 27, 0.035)",
+    "--brand-border": isFullscreenPhoto
+      ? "rgba(255, 255, 255, 0.2)"
+      : isDarkBg
+        ? "rgba(255, 255, 255, 0.14)"
+        : "rgba(24, 24, 27, 0.1)",
   } as CSSProperties;
 }
 
@@ -93,6 +111,7 @@ interface QrBrandProviderProps {
   branding: RestaurantBranding;
   dir?: TextDirection;
   lang?: LocaleCode;
+  isFullscreenPhoto?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -101,10 +120,11 @@ export function QrBrandProvider({
   branding,
   dir = "ltr",
   lang = "tr",
+  isFullscreenPhoto = false,
   className,
   children,
 }: QrBrandProviderProps) {
-  const style = buildBrandCssVariables(branding);
+  const style = buildBrandCssVariables(branding, { isFullscreenPhoto });
 
   return (
     <div
@@ -112,7 +132,8 @@ export function QrBrandProvider({
       lang={lang}
       style={style}
       className={cn(
-        "min-h-dvh bg-[var(--brand-bg)] text-[var(--brand-fg)] antialiased selection:bg-[var(--brand-accent)] selection:text-[var(--brand-on-accent)]",
+        "min-h-dvh text-[var(--brand-fg)] antialiased selection:bg-[var(--brand-accent)] selection:text-[var(--brand-on-accent)]",
+        isFullscreenPhoto ? "bg-transparent" : "bg-[var(--brand-bg)]",
         className,
       )}
     >

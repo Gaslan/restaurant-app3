@@ -7,10 +7,20 @@ import type {
   TranslationMap,
 } from "./common";
 
+export const COVER_IMAGE_DISPLAY_MODES = ["top", "fullscreen"] as const;
+export type CoverImageDisplayMode = (typeof COVER_IMAGE_DISPLAY_MODES)[number];
+
+export function isCoverImageDisplayMode(
+  value: unknown,
+): value is CoverImageDisplayMode {
+  return value === "top" || value === "fullscreen";
+}
+
 export interface RestaurantBranding {
   primaryColor: string;
   accentColor: string;
   backgroundColor: string;
+  coverImageDisplayMode: CoverImageDisplayMode;
 }
 
 export interface RestaurantLocation {
@@ -60,6 +70,7 @@ export const DEFAULT_RESTAURANT_BRANDING: RestaurantBranding = {
   primaryColor: "#18181b",
   accentColor: "#d97706",
   backgroundColor: "#ffffff",
+  coverImageDisplayMode: "top",
 };
 
 export const DEFAULT_RESTAURANT_LOCATION: RestaurantLocation = {
